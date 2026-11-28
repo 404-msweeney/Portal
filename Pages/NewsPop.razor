@@ -1,0 +1,128 @@
+﻿@using Microsoft.AspNetCore.Builder
+@using BW_Web_Portal.Data.Models
+@inject BW_Web_Portal.Data.AccessService.SQLService sqlSer
+@inject IJSRuntime JsRuntime;
+
+@* Summary: Displays a newsletter's full message and downloadable attachments in a dismissible modal. *@
+@* Referenced by: NewsEdit.razor and NewsLComp.razor. *@
+
+<div class="modal fade show" style="display:block; background-color: rgba(10,10,10,.8);" aria-modal="true" role="dialog" @onclick="outsideClick">
+    <div class="modal-dialog">
+        <div class="modal-content" @onmouseover="MouseIn" @onmouseout="MouseOut">
+            <div class="modal-header" style="background-image: linear-gradient(#017ABD, #0D58A5); color:white;">
+                <h4 class="modal-title">@NL.NewsSubject</h4>
+                <button type="button" class="close"
+                        @onclick="@Cancel">
+                    X
+                </button>
+            </div>
+            <div class="modal-body">
+                <p style="white-space:pre-wrap">@NL.NewsBody</p>
+
+                <br />
+                <br />
+                @if (NA != null && NA.Count > 0)
+                {
+                    <div>
+                        <h4>Attachments</h4>
+                        <table style="display: table; width:100%;">
+                            <tbody style="width:100%;">
+                                <tr style="width:100%;">
+                                    @foreach (var Att in NA)
+                                    {
+                                        string AttClass = "";
+                                        @if (Att.FileType == "application/pdf")
+                                        {
+                                            AttClass = "bi-file-pdf";
+                                        }
+                                        else if (Att.FileType.Contains("image/"))
+                                        {
+                                            AttClass = "bi-file-image";
+                                        }
+                                        else if (Att.FileType.Contains("audio/"))
+                                        {
+                                            AttClass = "bi-file-music";
+                                        }
+                                        else if (Att.FileType.Contains("video/"))
+                                        {
+                                            AttClass = "bi-file-play";
+                                        }
+                                        else if (Att.FileType.Contains("officedocument.spreadsheetml.sheet") || Att.FileType == "text/csv")
+                                        {
+                                            AttClass = "bi-file-excel";
+                                        }
+                                        else if (Att.FileType.Contains("officedocument.wordprocessingml.document"))
+                                        {
+                                            AttClass = "bi-file-word";
+                                        }
+                                        else if (Att.FileType.Contains("officedocument.presentationml.presentation"))
+                                        {
+                                            AttClass = "bi-file-ppt";
+                                        }
+                                        else if (Att.FileType == "application/x-zip-compressed")
+                                        {
+                                            AttClass = "bi-file-zip";
+                                        }
+                                        else
+                                        {
+                                            AttClass = "bi-file-text";
+                                        }
+                                        <td style="text-align: center; width: 150px; display: inline-block; overflow-wrap: break-word;">
+                                            <i class="bi @AttClass" style="font-size: 2rem; cursor: pointer;" @onclick='(() => myDownloader(Att.FileContent, Att.FileName, Att.FileType))'></i>
+                                            <div style="cursor: pointer;">@Att.FileName</div>
+                                        </td>
+                                    }
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+<style>
+    .pre-wrap {
+        white-space: pre-wrap;
+    }
+</style>
+
+@code {
+    [Parameter] public NewsL NL { get; set; }//The Newsletter is used to link the bulletin attachments and display the message.
+    [Parameter] public EventCallback<bool> OnClose { get; set; }
+
+    List<NewsA> NA { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        NA = (await sqlSer.GetLetA()).Where(A => A.NLID == NL.NewsID).ToList();
+    }
+
+    bool isInside = false;
+    private Task Cancel()//Close the modal
+    {
+        return OnClose.InvokeAsync();
+    }
+
+    void MouseIn()//Mouse is inside the Model content
+    {
+        isInside = true;
+    }
+    void MouseOut()//Mouse is outside the modal content
+    {
+        isInside = false;
+    }
+    void outsideClick()//Close the modal if click outside the content.
+    {
+        if (!isInside)
+        {
+            Cancel();
+        }
+    }
+
+    void myDownloader(byte[] bin, string name, string MIME)
+    {
+        JsRuntime.InvokeVoidAsync("download_binary", bin, name, MIME);
+    }
+}
+

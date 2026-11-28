@@ -1,0 +1,263 @@
+﻿@using Microsoft.AspNetCore.Builder
+@using BW_Web_Portal.Data.Models
+@using System.ComponentModel.DataAnnotations
+@using System
+@using System.Net
+@using static Pages.MultiSelect
+@using Microsoft.Identity.Web
+@using Microsoft.Graph
+@using Azure.Identity;
+@using System.Text
+@inject BW_Web_Portal.Data.AccessService.SQLService sqlSer
+@inject BW_Web_Portal.Data.AccessService.IMailService mailSer
+@inject IJSRuntime JsRuntime;
+@inject Microsoft.Graph.GraphServiceClient GraphServiceClient
+@inject MicrosoftIdentityConsentAndConditionalAccessHandler ConsentHandler
+@inject Microsoft.Extensions.Configuration.IConfiguration config
+
+@using System.Web
+@inject NavigationManager NavigationManager
+
+@* Summary: Provides a newsletter creation form for message, link, or file content and stores the selected content type. *@
+@* Referenced by: NewsLComp.razor. *@
+
+@if (isInitialized)
+{
+    <div class="modal fade show" style="display:block; background-color: rgba(10,10,10,.8);" aria-modal="true" role="dialog" @onclick="outsideClick">
+        <div class="modal-dialog">
+            <div class="modal-content" @onmouseover="MouseIn" @onmouseout="MouseOut">
+                <div class="modal-header" style="background-image: linear-gradient(#017ABD, #0D58A5); color:white;">
+                    <h4 class="modal-title" style="font-size: 22px;">Create Newsletter</h4>
+                    <button type="button" class="close"
+                            @onclick="@Cancel">
+                        X
+                    </button>
+                </div>
+                <div class="modal-body">
+                    <EditForm Model="myLetter" OnSubmit="@OnSubmit">
+
+                        <table class="formT" style="width:100%;">
+                            <tr style="width:100%;">
+                                <td>
+                                    <label>Subject: </label>
+                                </td>
+                                <td style="width:100%;">
+                                    <InputText autocomplete="off" @bind-Value="@letSub" style="width:100%;" />
+                                </td>
+                            </tr>
+
+                            <tr>
+                                <td>
+                                    <label>Type: </label>
+                                </td>
+                                <td>
+                                    <select @bind=LF>
+                                        <option value="Link">Link</option>
+                                        <option value="File">File</option>
+                                        <option value="Message">Message</option>
+                                    </select>
+                                </td>
+                            </tr>
+
+                            @if(LF == "Message")
+                            {
+                                <tr style="width:100%;">
+                                    <td>
+                                        <label>Body: </label>
+                                    </td>
+                                    <td>
+                                        <textarea id="myBod" value="@LetMessage" @onchange="@((args) => LetMessage = args.Value.ToString())" style="width:100%;" cols="" />
+                                    </td>
+                                </tr>
+                            }
+
+                            @if (LF == "Link")
+                            {
+                                <tr style="width:100%;">
+                                    <td>
+                                        <label>Link: </label>
+                                    </td>
+                                    <td>
+                                        <InputText autocomplete="off" @bind-Value="@letLink" style="width:100%;" />
+                                    </td>
+                                </tr>
+
+                                @if (!string.IsNullOrEmpty(letLink))
+                                {
+                                    <tr style="width:100%;">
+                                        <td>
+                                            <label>Show Link Preview: </label>
+                                        </td>
+                                        <td>
+                                            <InputCheckbox autocomplete="off" @bind-Value="@letPrev" />
+                                        </td>
+                                    </tr>
+                                }
+                            }
+                            
+                        </table>
+                        @if (letPrev && LF == "Link")
+                        {
+                            <LinkPreview Url="@letLink" />
+                        }
+                        @if (LF == "File")
+                        {
+                            <InputFile OnChange="LoadFiles"/>
+                            @if (BadFiles != "")
+                            {
+                                <h4 style="color:red;"> @BadFiles</h4>
+                            }
+                        }
+
+
+                        <button type="submit" disabled=@(letSub == "" || (LF == "Message" && string.IsNullOrEmpty(LetMessage)) || (LF == "Link" && string.IsNullOrEmpty(letLink)) || (LF == "File" && (selectedFiles == null || selectedFiles.Count == 0))) > Post Newsletter</button>
+                    </EditForm>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+<style>
+    .formT td {
+        padding-bottom: 5px;
+    }
+</style>
+
+@code {
+    bool isInitialized = false;
+
+    bool clickOff = false;
+
+    [Parameter]
+    public int mySectionID { get; set; }
+    [Parameter]
+    public string UsrID { get; set; } //User ID for Creator
+    [Parameter]
+    public EventCallback<bool> OnClose { get; set; }
+
+    IReadOnlyList<IBrowserFile>? selectedFiles;
+    string BadFiles = "";
+    List<byte[]> FilesB;
+
+    NewsL myLetter;
+
+    public string? LetMessage;
+    DateTime today;
+    string letStat;
+    string letSub;
+    string? letLink;
+    bool letPrev;
+
+    string LF;
+
+    protected override async Task OnInitializedAsync()
+    {
+        myLetter = new NewsL();
+        FilesB = new List<byte[]>();
+        LetMessage = null;
+        letSub = "";
+        today = DateTime.Now.Date;
+        letStat = "Active";
+        letLink = null;
+        letPrev = false;
+        LF = "Link";
+        isInitialized = true;
+    }
+
+    bool isInside = false;
+    private Task Cancel()//Close the modal
+    {
+        if (!clickOff)//Don't need to refresh page on clicking outside create popup
+        {
+            NavigationManager.NavigateTo("/BW_Portal", true);
+        }
+        clickOff = false;
+        return OnClose.InvokeAsync();
+    }
+
+    void MouseIn()//Mouse is inside the Modal content
+    {
+        isInside = true;
+    }
+    void MouseOut()//Mouse is outside the Modal content
+    {
+        isInside = false;
+    }
+    async void outsideClick()//Close the modal if click outside the content.
+    {
+        if (!isInside)
+        {
+            clickOff = true;
+            bool confirmed = await JsRuntime.InvokeAsync<bool>("confirm", "Close The Newsletter Creator?");
+            if (confirmed)
+            {
+                Cancel();//Brad wanted the outside click turned off
+            }
+        }
+    }
+
+    private async void OnSubmit()
+    {
+        switch(LF)
+        {
+            case "Link":
+                LetMessage = null;
+                selectedFiles = null;
+                BadFiles = "";
+                break;
+            case "File":
+                LetMessage = null;
+                letLink = null;
+                break;
+            case "Message":
+                letLink = null;
+                selectedFiles = null;
+                BadFiles = "";
+                break;
+            default:
+                break;
+        }
+        if (BadFiles == "")//Can't submit with bad file attachments
+        {
+            await sqlSer.CreateNewsL(mySectionID,letSub,LetMessage,today,UsrID,letStat,selectedFiles,DateTime.Now,letLink,letPrev);
+            await Cancel();
+        }
+    }
+
+    private async void LoadFiles(InputFileChangeEventArgs e)
+    {
+        long maxFileSize = 1024 * 1024 * 3; //3MB
+        int maxFileCount = 1;
+        if (e.FileCount > maxFileCount)
+        {
+            BadFiles = $"Failed upload due to exceeding max file count ({e.FileCount}/{maxFileCount})";
+            return;
+        }
+        else
+        {
+            //var tempFile = e.GetMultipleFiles(maxFileCount);
+            var tempFile = e.GetMultipleFiles(maxFileCount);
+            //selectedFiles = e.GetMultipleFiles();
+            BadFiles = "";
+            long totalSize = 0;
+            foreach (var f in tempFile)
+            {
+                totalSize = totalSize + f.Size;
+                if (f.Size > maxFileSize)//File too large
+                {
+                    BadFiles += f.Name + " is larger than 3MB and can't be added. ";
+                    return;
+                }
+                if (totalSize > maxFileSize)//Combined file size too large
+                {
+                    BadFiles = "Total File Size of uploaded files is over 3MB and can't send";
+                    return;
+                }
+            }
+            if (BadFiles == "")
+            {
+                selectedFiles = e.GetMultipleFiles(maxFileCount);
+            }
+        }
+    }
+}

@@ -1,0 +1,189 @@
+﻿@using Microsoft.AspNetCore.Builder
+@using BW_Web_Portal.Data.Models
+@using System.ComponentModel.DataAnnotations
+@using System
+@using System.Net
+@using static Pages.MultiSelect
+@using Microsoft.Identity.Web
+@using Microsoft.Graph
+@using Azure.Identity;
+@using System.Text
+@inject BW_Web_Portal.Data.AccessService.SQLService sqlSer
+@inject BW_Web_Portal.Data.AccessService.IMailService mailSer
+@inject IJSRuntime JsRuntime;
+@inject Microsoft.Graph.GraphServiceClient GraphServiceClient
+@inject MicrosoftIdentityConsentAndConditionalAccessHandler ConsentHandler
+@inject Microsoft.Extensions.Configuration.IConfiguration config
+
+@using System.Web
+@inject NavigationManager NavigationManager
+
+@* Summary: Provides a form for creating a newsletter section with an Azure role and optional image. *@
+@* Referenced by: AdminPage.razor. *@
+
+@if (isInitialized)
+{
+    <div class="modal fade show" style="display:block; background-color: rgba(10,10,10,.8);" aria-modal="true" role="dialog" @onclick="outsideClick">
+        <div class="modal-dialog">
+            <div class="modal-content" @onmouseover="MouseIn" @onmouseout="MouseOut">
+                <div class="modal-header" style="background-image: linear-gradient(#017ABD, #0D58A5); color:white;">
+                    <h4 class="modal-title" style="font-size: 22px;">Create Newsletter Section</h4>
+                    <button type="button" class="close"
+                            @onclick="@Cancel">
+                        X
+                    </button>
+                </div>
+                <div class="modal-body">
+                    <EditForm Model="@newSection" OnSubmit="@OnSubmit">
+                        <table class="formT">
+                            <tr>
+                                <td>
+                                    <label for="mySub">Section Name: </label>
+                                </td>
+                                <td style="width:80%;">
+                                    <InputText id="mySub" autocomplete="off" @bind-value="@newSection.myName" style="width:100%;" />
+                                </td>
+                            </tr>
+                            
+                            <tr>
+                                <td>
+                                    <label for="roleTarget">Azure Role: </label>
+                                </td>
+                                <td>
+                                    <select @bind="@newSection.mySRole" style="width:100%;">
+                                        @if (newSection.mySRole == "")
+                                        {
+                                            <option value="">Choose a Role</option>
+                                        }
+                                        @foreach(string role in roleNames)
+                                        {
+                                            <option value="@role">@role</option>
+                                        }
+                                    </select>
+                                </td>
+                            </tr>
+                        </table>
+
+                        <br />
+                        Image:
+                        <InputFile accept="image/*" OnChange="LoadFiles" />
+                        <br />
+                        <br />
+                        @if (imgPre != null)
+                        {
+                            string img64 = Convert.ToBase64String(imgPre);
+                            <img src="data:image/gif;base64,@img64" style="width:100px; height:100px; border-radius:5px;" />
+                            <br />
+                            <br />
+                        }
+
+                        <button type="submit" disabled=@(newSection.myName == "" || newSection.mySRole == "")> Create News Section </button>
+                    </EditForm>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    GraphServiceClient GSC;
+    bool isInitialized = false;
+    bool clickOff = false;
+    [Parameter] public EventCallback<bool> OnClose { get; set; }
+    bool isInside = false;
+    mySection newSection = new mySection();
+
+    public byte[] imgPre;
+
+    List<AppRole> myRoles = new List<AppRole>();
+    List<string> roleNames = new List<string>();
+
+    public class mySection
+    {
+        public string myName { get; set; }
+        public string mySRole {get;set;}
+        public string myStatus { get; set; }
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        imgPre = null;
+        newSection.myName = "";
+        newSection.mySRole = "";
+        newSection.myStatus = "Active";
+
+        var credentials = new ClientSecretCredential(
+                        config["AzureAD:TenantId"],
+                        config["AzureAD:ClientId"],
+                        config["AzureAD:ClientSecret"],
+                        new TokenCredentialOptions { AuthorityHost = AzureAuthorityHosts.AzurePublicCloud });
+
+        GSC = new GraphServiceClient(credentials);
+        //var appRoles = (await GSC.Applications[config["AzureAD:ClientId"]].Request().GetAsync());
+        var myApplication = (await GSC.Applications[config["AzureAD:ObjectId"]].Request().GetAsync());
+
+        if(myApplication != null)
+        {
+            myRoles = myApplication.AppRoles.ToList();
+        }
+        foreach(AppRole role in myRoles)
+        {
+            if (role.Value.StartsWith("NL."))
+            {
+                roleNames.Add(role.Value);
+            }
+        }
+
+
+        isInitialized = true;
+    }
+
+    private Task Cancel()//Close the modal
+    {
+        if (!clickOff)//Don't need to refresh page on clicking outside create popup
+        {
+            NavigationManager.NavigateTo("/BW_Portal", true);
+        }
+        clickOff = false;
+        return OnClose.InvokeAsync();
+    }
+
+    void MouseIn()//Mouse is inside the Modal content
+    {
+        isInside = true;
+    }
+    void MouseOut()//Mouse is outside the Modal content
+    {
+        isInside = false;
+    }
+    async void outsideClick()//Close the modal if click outside the content.
+    {
+        if (!isInside)
+        {
+            clickOff = true;
+            bool confirmed = await JsRuntime.InvokeAsync<bool>("confirm", "Close The Newsletter Section Creator?");
+            if (confirmed)
+            {
+                Cancel();//Brad wanted the outside click turned off
+            }
+        }
+    }
+
+    IReadOnlyList<IBrowserFile> selectedFiles;
+
+    private async void LoadFiles(InputFileChangeEventArgs e)
+    {
+        selectedFiles = e.GetMultipleFiles();
+
+        MemoryStream ms = new MemoryStream();
+        await selectedFiles[0].OpenReadStream(80000000).CopyToAsync(ms);
+        imgPre = ms.ToArray();
+    }
+
+    private async void OnSubmit()
+    {
+        await sqlSer.CreateNewsSec(newSection.myName, newSection.mySRole, newSection.myStatus, imgPre);
+        await Cancel();
+    }
+
+}

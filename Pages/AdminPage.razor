@@ -1,0 +1,133 @@
+﻿@page "/BW_Portal_Admin"
+
+@using Microsoft.Identity.Web
+@using Microsoft.Graph
+@using System.Text
+@using BW_Web_Portal.Data.Models
+
+@inject BW_Web_Portal.Data.AccessService.SQLService sqlSer
+@inject Microsoft.Graph.GraphServiceClient GraphServiceClient
+@inject BW_Web_Portal.Data.AccessService.IMailService mailSer
+@inject MicrosoftIdentityConsentAndConditionalAccessHandler ConsentHandler
+
+@* Summary: Displays administrator tools for creating portal links, banners, job postings, and newsletter sections. *@
+@* Referenced by: AuthenticatedPortal.razor (admin-page links). *@
+
+<AuthorizeView Roles="PortalAdmin" Context="top">
+    <Authorized>
+
+        <h3>AdminPage</h3>
+        <a href="BW_Portal">Home</a>
+        <br/>
+        <br/>
+
+        <button onclick=@DisplayALC>Create Default Links</button>
+        <button onclick=@DisplayABC>Create Banners</button>
+        <button onclick=@DisplayJPC>Create Jobs</button>
+        <button onclick=@DisplayNLS>Create Newsletter Section</button>
+        @if (ALCVis)
+        {
+            <AdminLinkComp OnClose=@DisplayALC></AdminLinkComp>
+        }
+        @if (ABCVis)
+        {
+            <AdminBannerComp OnClose=@DisplayABC></AdminBannerComp>
+        }
+        @if (JPCVis)
+        {
+            <JobPostCreate OnClose="@DisplayJPC"></JobPostCreate>
+        }
+        @if(false)
+        {
+            <BulletinCreator UsrID="@user.Id"></BulletinCreator>
+        }
+        @if (NLSVis)
+        {
+            <NewsSectionCreator OnClose="@DisplayNLS"></NewsSectionCreator>
+        }
+
+        @if (initialized)
+        {
+            //<embed type="@(allAttachments[0].FileType)" src="data:@(allAttachments[0].FileType);base64,@Convert.ToBase64String(allAttachments[0].FileContent)" width="300" height="200" />
+        }
+
+    </Authorized>
+</AuthorizeView>
+
+<LinkPreview Url="https://www.bwdsb.on.ca/" />
+
+@code {
+    //[JsonPropertyName("roles")]
+    //public string[] Roles { get; set; } = Array.Empty<string>();
+
+    User user;
+    List<string> myRoles;
+
+    public bool ALCVis = false;
+    public bool ABCVis = false;
+    public bool JPCVis = false;
+    public bool NLSVis = false;
+
+    //List<NewsA> allAttachments = new List<NewsA>();
+    FileModel fileModel = new();
+    bool initialized = false;
+
+
+    protected override async Task OnInitializedAsync()
+    {
+        user = await GraphServiceClient.Me.Request().GetAsync();//Obtain user information
+        myRoles = new List<string>();
+
+
+
+        /*allAttachments = (await sqlSer.GetMyLetA()).ToList();
+        IBrowserFile myFile = new CustomBrowserFile(allAttachments[0].FileContent, allAttachments[0].FileName, allAttachments[0].FileType);
+        fileModel.File = myFile;*/
+        initialized = true;
+    }
+
+    public void DisplayALC()
+    {
+        ALCVis = !ALCVis;
+    }
+    public void DisplayABC()
+    {
+        ABCVis = !ABCVis;
+    }
+    public void DisplayJPC()
+    {
+        JPCVis = !JPCVis;
+    }
+    public void DisplayNLS()
+    {
+        NLSVis = !NLSVis;
+    }
+    public void SendMailTest()
+    {
+        mailSer.SendEmailAsync(new List<string>(), new List<string>(), new List<IBrowserFile>(), "Test", "TestBod", new List<string>());
+    }
+
+    public class CustomBrowserFile : IBrowserFile
+    {
+        private readonly byte[] _fileBytes;
+
+        public string Name { get; }
+        public string ContentType { get; }
+        public long Size => _fileBytes.Length;
+        public DateTimeOffset LastModified { get; } = DateTimeOffset.Now;
+
+        public CustomBrowserFile(byte[] fileBytes, string fileName, string contentType)
+        {
+            _fileBytes = fileBytes;
+            Name = fileName;
+            ContentType = contentType;
+        }
+
+        public Stream OpenReadStream(long maxAllowedSize = 512000, CancellationToken cancellationToken = default)
+        {
+            // Return a read-only stream of the bytes
+            return new MemoryStream(_fileBytes, writable: false);
+        }
+    }
+
+}     

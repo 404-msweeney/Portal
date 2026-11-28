@@ -1,0 +1,556 @@
+﻿@using Microsoft.AspNetCore.Builder
+@using BW_Web_Portal.Data.Models
+@using System.ComponentModel.DataAnnotations
+@using System
+@using System.Net
+@using static Pages.MultiSelect
+@using Microsoft.Identity.Web
+@using Microsoft.Graph
+@using Azure.Identity;
+@using System.Text
+@inject BW_Web_Portal.Data.AccessService.SQLService sqlSer
+@inject BW_Web_Portal.Data.AccessService.IMailService mailSer
+@inject IJSRuntime JsRuntime;
+@inject Microsoft.Graph.GraphServiceClient GraphServiceClient
+@inject MicrosoftIdentityConsentAndConditionalAccessHandler ConsentHandler
+@inject Microsoft.Extensions.Configuration.IConfiguration config
+
+@using System.Web
+@inject NavigationManager NavigationManager
+
+@* Summary: Provides a targeted bulletin creation form with recipient selection, scheduling, attachments, and optional email delivery. *@
+@* Referenced by: AdminPage.razor (inside a disabled conditional) and BullScrollComp.razor. *@
+
+@if (isInitialized)
+{
+    <div class="modal fade show" style="display:block; background-color: rgba(10,10,10,.8);" aria-modal="true" role="dialog" @onclick="outsideClick">
+        <div class="modal-dialog">
+            <div class="modal-content" @onmouseover="MouseIn" @onmouseout="MouseOut">
+                <div class="modal-header" style="background-image: linear-gradient(#017ABD, #0D58A5); color:white;">
+                    <h4 class="modal-title" style="font-size: 22px;">Create Targeted Bulletin @BCType</h4>
+                    <button type="button" class="close"
+                    @onclick="@Cancel">
+                        X
+                    </button>
+                </div>
+                <div class="modal-body">
+                    <EditForm Model="@newB" OnSubmit="@OnSubmit">
+                        <DataAnnotationsValidator />
+
+                        <table class="formT">
+                            <tr>
+                                <td>
+                                    <label for="mySub">Subject: </label>
+                                </td>
+                                <td style="width:80%;">
+                                    <InputText id="mySub" autocomplete="off" @bind-Value="@newB.Sub" style="width:100%;" />
+                                    <ValidationMessage For="@(() => newB.Sub)" />
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>
+                                    <label for="myBod">Body: </label>
+                                </td>
+                                <td>
+                                    <textarea id="myBod" value="@BullMessage" @onchange="@((args) => BullMessage = args.Value.ToString())" style="width:100%;" cols="" />
+                                    <ValidationMessage For="@(() => newB.Bod)" />
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>
+                                    <label>Start Date: </label>
+                                </td>
+                                <td>
+                                    <InputDate @bind-Value="@newB.StartDate" max="@newB.EndDate.ToString("yyyy-MM-dd")" style="width:110px; height:38px; margin-right: 10px;"></InputDate>
+                                    @if (BCType == "Outage")
+                                    {
+                                        <_24HrFormInput Date="S" hours="@SDateHours" minutes="@SDateMinutes" OnSet="@SetTime"></_24HrFormInput>
+                                    }
+                                    <ValidationMessage For="@(() => newB.StartDate)" />
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>
+                                    <label>End Date: </label>
+                                </td>
+                                <td>
+                                    <InputDate @bind-Value="@newB.EndDate" min="@newB.StartDate.ToString("yyyy-MM-dd")" style="width:110px; height:38px; margin-right: 10px;"></InputDate>
+                                    @if (BCType == "Outage")
+                                    {
+                                        <_24HrFormInput Date="E" hours="@EDateHours" minutes="@EDateMinutes" OnSet="@SetTime"></_24HrFormInput>
+                                    }
+                                    <ValidationMessage For="@(() => newB.EndDate)" />
+                                </td>
+                            </tr>
+                        
+                            @if (BCType != "Outage")
+                            {
+                                @if (BCType != "All Staff")
+                                {
+                                    @if (myLocations != null)
+                                    {
+                                        <tr>
+                                            <td>
+                                                <label for="locTarget">Location: </label>
+                                            </td>
+                                            <td>
+                                                <InputSelect id="locTarget" class="form-select" style="width: 200px;" @bind-Value="newB.UserLocation">
+                                                    @if (newB.UserLocation == null)
+                                                    {
+                                                        <option value="Select Location...">Select Location...</option>
+                                                    }
+                                                    @foreach (var locs in myLocations)
+                                                    {
+                                                        <option value="@locs">@locs</option>
+                                                    }
+                                                </InputSelect>
+                                                <ValidationMessage For="@(() => newB.UserLocation)" />
+                                            </td>
+                                        </tr>
+                                    }
+                                    else
+                                    {
+                                        <tr>
+                                            <td>
+                                                <h4 style="color:red;">No Location Targeting attached to current user</h4>
+                                            </td>
+                                        </tr>
+                                    }
+                                }
+
+                                @if (BCType == "Targeted Staff")
+                                {
+                                    @foreach (string loc in myLocations)
+                                    {
+                                        if (newB.UserLocation == loc)
+                                        {
+                                            List<string> LJoblist = new List<string>();
+                                            foreach (var j in tJobs)
+                                            {
+                                                if (j.locCode == loc || (j.locCode == "BEC" && j.locName.Contains(loc)))
+                                                {
+                                                    LJoblist.Add(j.empJobTitle);
+                                                }
+                                            }
+                                            if (LJoblist != null && LJoblist.Count > 0)
+                                            {
+                                                <tr>
+                                                    <td>
+                                                        <label for="roleTarget">Job Title: </label>
+                                                    </td>
+                                                    <td>
+                                                        <MultiSelect AllMsg=@("All " +loc+ " Staff") Displayed="@LJoblist" OnSelect="@updateSelected"></MultiSelect>
+                                                    </td>
+                                                </tr>
+                                            }
+                                        }
+                                    }
+                                }
+                                <tr>
+                                    <td>
+                                        <label>Send Email Copy</label>
+                                    </td>
+                                    <td>
+                                        <InputCheckbox @bind-Value="sendAsMail"></InputCheckbox>
+                                    </td>
+                                </tr>
+                            }
+                        </table>
+                        <InputFile OnChange="LoadFiles" multiple />
+                        @if (BadFiles != "")
+                        {
+                            <h4 style="color:red;"> @BadFiles</h4>
+                        }
+
+                        <button type="submit">Create Bulletin</button>
+                    </EditForm>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+<style>
+    .formT td {
+        padding-bottom: 5px;
+    }
+</style>
+
+
+
+@code {
+    bool isInitialized = false;
+
+    BCreatorModel BullC;
+    bool clickOff = false;
+
+    User user;
+
+    [Parameter]
+    public string BCType{ get; set; }
+
+    [Parameter]
+    public List<string> PLocations{ get; set; }
+
+    [Parameter]
+    public string PJTitle { get; set; }
+
+    public bool PrinUsr = false;
+    public List<string> sklLoc;
+    List<string> allSchools = new List<string>() { "ALX", "BCC", "BPD", "BVC", "CDC", "DNV", "EGR", "EMP", "ERC", "ERS", "GBC", "GHS", "HAN", "HEP", "HHE", "HIL", "HOL", "HPE", "HUS", "ICT", "JDS", "KDS", "KEP", "KIN", "LUC", "MAC", "MLD", "NOP", "NOR", "OSD", "OSP", "PAI", "PRO", "PSD", "PTE", "RIP", "SAU", "SDS", "SED", "SPR", "SRS", "SUL", "SVE", "TAR", "TEE", "WDC" };
+    List<Group> allGroups = new List<Group>();
+
+    List<TargetEmployeeModel> tJobs = new List<TargetEmployeeModel>();
+
+    bool sendAsMail = false;
+
+    public List<JobTitleModel> JTList { get; set; }
+    public List<LocJobModel> LJList { get; set; }//new method for getting jobs by location
+    public List<string> StfJtList { get; set; }
+    public bool allJ = false;
+    public bool allL = false;
+    public string selectedSkl = "";
+
+    public NewBull newB;
+    public int SDateHours = 0;
+    public int SDateMinutes = 0;
+    public int EDateHours = 0;
+    public int EDateMinutes = 0;
+
+    public List<TargetEmployeeModel> myRoles;
+    public List<string> myLocations;
+
+    public List<string> selRoles;
+    //public List<string> selLocations;
+
+    [Parameter]
+    public string UsrID { get; set; } //User ID for Creator
+
+    IReadOnlyList<IBrowserFile>? selectedFiles;
+    string BadFiles = "";
+    List<byte[]> FilesB;
+
+    MarkupString myBullContent = new MarkupString();
+
+    private string bullMessage = "Test Email text \r\nline two \r\n line 3";
+
+    public string BullMessage
+    {
+        get => newB.Bod;
+        set
+        {
+            if (newB.Bod != value)
+            {
+                newB.Bod = ((MarkupString)value).ToString();
+            }
+        }
+
+    }
+
+    //JTList = (await sqlSer.GetJobs()).ToList();
+    //StfJtList = new List<string>();
+    //public List<string> Selected { get; set; }//Selected options from StfJtList
+
+
+    public class NewBull
+    {
+        [NotNullOrWhiteSpaceValidator (ErrorMessage = "Subject cannot be empty or white space.")]
+        public string Sub { get; set; }
+        [NotNullOrWhiteSpaceValidator (ErrorMessage = "Body cannot be empty or white space.")]
+        public string Bod { get; set; }
+
+        public DateTime StartDate { get; set; }
+        public DateTime EndDate { get; set; }
+
+        public string UserType { get; set; }
+        /*[NotNullOrWhiteSpaceValidator (ErrorMessage = "Target Role must be selected.")]
+        public string UserRole { get; set; }*/
+        [NotNullOrWhiteSpaceValidator (ErrorMessage = "Target Location must be selected.")]
+        public string UserLocation { get; set; }
+
+        public int roleSel { get; set; }
+        public int locSel { get; set; }
+    }
+
+    public bool myIsValid(object value)
+    {
+        if (value == null) return false;
+
+        if (string.IsNullOrWhiteSpace(value.ToString())) return false;
+
+        return true;        
+    }
+
+    public class NotNullOrWhiteSpaceValidatorAttribute : ValidationAttribute
+    {
+        public string msg = "";
+        public NotNullOrWhiteSpaceValidatorAttribute() : base("Invalid Field") { }
+        public NotNullOrWhiteSpaceValidatorAttribute(string Message) : base(Message) { msg = Message; }
+
+        public override bool IsValid(object value)
+        {
+            if (value == null) return false;
+
+            if (string.IsNullOrWhiteSpace(value.ToString())) return false;
+
+            return true;        
+        }
+
+        protected override ValidationResult IsValid(Object value, ValidationContext validationContext)
+        {
+            if (IsValid(value)) return ValidationResult.Success;
+            return new ValidationResult(ErrorMessage, new[] { validationContext.MemberName });
+        }
+    }
+
+
+    protected override async Task OnInitializedAsync()
+    {
+        FilesB = new List<byte[]>();
+        newB = new NewBull();
+        myRoles = new List<TargetEmployeeModel>();
+        myLocations = new List<string>();
+        selRoles = new List<string>();
+        sklLoc = new List<string>();
+        JTList = new List<JobTitleModel>();
+        JTList = (await sqlSer.GetJobs()).ToList();
+        LJList = new List<LocJobModel>();
+        LJList = (await sqlSer.GetLocJobs()).ToList();
+        StfJtList = new List<string>();
+        //selLocations = new List<string>();
+        BullC = new BCreatorModel();
+
+        switch (BCType)
+        {
+            case "Targeted Staff":
+                // code block
+                break;
+            case "Targeted Location":
+                allJ = true;
+                break;
+            case "Outage":
+                newB.UserLocation = "Outage";
+                break;
+            case "All Staff":
+                allJ = true;
+                allL = true;
+                break;
+            default:
+                // code block
+                break;
+        }
+
+        tJobs = (await sqlSer.GetTargetJobTitles()).ToList();
+
+        if(PJTitle!=null && (PJTitle.Contains("Elementary Principal") || PJTitle.Contains("Secondary Principal")))
+        {
+            PrinUsr = true;
+            foreach(var loc in PLocations)//Principal might work at multiple schools
+            {
+                if (allSchools.Contains(loc))
+                {
+                    sklLoc.Add(loc);
+                    myLocations.Add(loc);
+                }
+            }
+            myLocations.Sort();
+        }
+        else
+        {
+            BullC = (await sqlSer.CreatorTargeting(UsrID)).ToList()[0];
+            myLocations = BullC.TargetL.Split(',').ToList();
+        }
+
+        newB.StartDate = DateTime.Now.Date;
+        newB.EndDate = DateTime.Now.Date.AddDays(1);
+        isInitialized = true;
+    }
+
+    [Parameter] public EventCallback<bool> OnClose { get; set; }
+
+    bool isInside = false;
+    private Task Cancel()//Close the modal
+    {
+        if (!clickOff)//Don't need to refresh page on clicking outside create popup
+        {
+            NavigationManager.NavigateTo("/BW_Portal", true);
+        }
+        clickOff = false;
+        return OnClose.InvokeAsync();
+    }
+
+    void MouseIn()//Mouse is inside the Modal content
+    {
+        isInside = true;
+    }
+    void MouseOut()//Mouse is outside the Modal content
+    {
+        isInside= false;
+    }
+    async void outsideClick()//Close the modal if click outside the content.
+    {
+        if (!isInside)
+        {
+            clickOff = true;
+            bool confirmed = await JsRuntime.InvokeAsync<bool>("confirm", "Close The Bulletin Creator?");
+            if (confirmed)
+            {
+                Cancel();//Brad wanted the outside click turned off
+            }
+        }
+    }
+
+    private async void OnSubmit()
+    {
+        if (BadFiles == "")//Can't submit with bad file attachments
+        {
+            List<string> mailLoc = new List<string>();
+            mailLoc.Add(newB.UserLocation);
+            List<string> myMailList = (await getEmailList(mailLoc, selRoles)).ToList();
+            if (sendAsMail)
+            {
+                if ((selectedFiles == null || selectedFiles.Count == 0))
+                {
+                    List<IBrowserFile> l = new List<IBrowserFile>();
+                    mailSer.SendEmailAsync(selRoles, mailLoc, l, newB.Sub, newB.Bod, myMailList);
+                }
+                else
+                {
+                    mailSer.SendEmailAsync(selRoles, mailLoc, selectedFiles.ToList(), newB.Sub, newB.Bod, myMailList);
+                }
+            }
+            if (selRoles.Count > 0 && myIsValid(newB.Sub) && myIsValid(newB.Bod))
+            {
+                if (allJ)
+                {
+                    await sqlSer.CreateBull(newB.Sub, newB.Bod, newB.StartDate, newB.EndDate, "Staff", null, newB.UserLocation, UsrID, selectedFiles);
+                }
+                else
+                {
+                    foreach (var r in selRoles)
+                    {
+                        await sqlSer.CreateBull(newB.Sub, newB.Bod, newB.StartDate, newB.EndDate, "Staff", r, newB.UserLocation, UsrID, selectedFiles);
+                    }
+                }
+                await Cancel();
+            }
+            else if (BCType == "Targeted Location" && newB.UserLocation != null && myIsValid(newB.Sub) && myIsValid(newB.Bod))
+            {
+                await sqlSer.CreateBull(newB.Sub, newB.Bod, newB.StartDate, newB.EndDate, "Staff", null, newB.UserLocation, UsrID, selectedFiles);
+                await Cancel();
+            }
+            else if (BCType == "All Staff" && myIsValid(newB.Sub) && myIsValid(newB.Bod))
+            {
+                await sqlSer.CreateBull(newB.Sub, newB.Bod, newB.StartDate, newB.EndDate, "Staff", null, null, UsrID, selectedFiles);
+                await Cancel();
+            }
+            else if (BCType == "Outage" && myIsValid(newB.Sub) && myIsValid(newB.Bod))
+            {
+                newB.StartDate = newB.StartDate.AddHours(SDateHours);
+                newB.StartDate = newB.StartDate.AddMinutes(SDateMinutes);
+                newB.EndDate = newB.EndDate.AddHours(EDateHours);
+                newB.EndDate = newB.EndDate.AddMinutes(EDateMinutes);
+                await sqlSer.CreateBull(newB.Sub, newB.Bod, newB.StartDate, newB.EndDate, "Staff", null, "Outage", UsrID, selectedFiles);
+                await Cancel();
+            }
+        }
+    }
+
+    private async void LoadFiles(InputFileChangeEventArgs e)
+    {
+        long maxFileSize = 1024 * 1024 * 3; //3MB
+        int maxFileCount = 20;
+        if (e.FileCount > maxFileCount)
+        {
+            BadFiles = $"Failed upload due to exceeding max file count ({e.FileCount}/{maxFileCount})";
+            return;
+        }
+        else
+        {
+            var tempFile = e.GetMultipleFiles(maxFileCount);
+            //selectedFiles = e.GetMultipleFiles();
+            BadFiles = "";
+            long totalSize = 0;
+            foreach (var f in tempFile)
+            {
+                totalSize = totalSize + f.Size;
+                if (f.Size > maxFileSize)//File too large
+                {
+                    BadFiles += f.Name + " is larger than 3MB and can't be added. ";
+                    return;
+                }
+                if (totalSize > maxFileSize)//Combined file size too large
+                {
+                    BadFiles = "Total File Size of uploaded files is over 3MB and can't send";
+                    return;
+                }
+            }
+            if (BadFiles == "")
+            {
+                selectedFiles = e.GetMultipleFiles(maxFileCount);
+            }
+        }
+    }
+
+    public void updateSelected(MultiSelect.ECA eca)
+    {
+        selRoles = eca.mysel;
+        if(eca.AllMes == "All Staff")
+        {
+            allJ = eca.AllSel;
+        }
+        //allJ = eca.AllSel;
+    }
+
+    public async Task<List<string>> getEmailList(List<string> locs, List<string> jobs)
+    {
+        List<string> maillist = new List<string>();
+        if (BCType == "All Staff")
+        {
+            var targetList = (await sqlSer.GetAllEmployee()).ToList();
+            foreach (var target in targetList)
+            {
+                maillist.Add(target.empMail);
+            }
+        }
+        else if (newB.UserLocation != null)
+        {
+            foreach (string loc in locs)
+            {
+                if (allJ)
+                {
+                    var targetList = (await sqlSer.GetLocationEmployee(loc)).ToList();
+                    foreach (var target in targetList)
+                    {
+                        maillist.Add(target.empMail);
+                    }
+                }
+                else
+                {
+                    foreach (string job in jobs)
+                    {
+                        var targetList = (await sqlSer.GetTargetEmployee(loc, job)).ToList();
+                        foreach (var target in targetList)
+                        {
+                            maillist.Add(target.empMail);
+                        }
+                    }
+                }
+            }
+        }
+        return maillist;
+    }
+
+    public void SetTime(string myTime)
+    {
+        if (myTime.Split(":")[0] == "S")
+        {
+            SDateHours = Int32.Parse(myTime.Split(":")[1]);
+            SDateMinutes = Int32.Parse(myTime.Split(":")[2]);
+        }
+        else if (myTime.Split(":")[0] == "E")
+        {
+            EDateHours = Int32.Parse(myTime.Split(":")[1]);
+            EDateMinutes = Int32.Parse(myTime.Split(":")[2]);
+        }
+    }
+}

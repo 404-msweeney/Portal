@@ -1,0 +1,22 @@
+﻿@page "/powerbipage"
+
+@using Microsoft.Identity.Web
+@using Microsoft.Graph
+@using System.Web
+
+@inject Microsoft.Graph.GraphServiceClient GraphServiceClient
+@inject MicrosoftIdentityConsentAndConditionalAccessHandler ConsentHandler
+
+@* Summary: Embeds the portal Power BI dashboard in an iframe. *@
+@* Referenced by: None within Pages. *@
+
+<iframe src=@url style="border:none; width:100%; height: 100%;" title="Iframe Example"></iframe>
+
+@code {
+        string url = "https://bireports.bwdsb.on.ca/reports/powerbi/DashboardJune20";
+
+    protected override async Task OnInitializedAsync()
+    {
+        url = url + "&output=embed"; 
+    }
+    }

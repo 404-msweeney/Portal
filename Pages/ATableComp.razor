@@ -1,0 +1,287 @@
+﻿@using Microsoft.AspNetCore.Builder
+@using BW_Web_Portal.Data.Models
+@inject BW_Web_Portal.Data.AccessService.SQLService sqlSer
+
+@using System.Web
+@using System.Threading
+@inject NavigationManager NavigationManager
+@inject IJSRuntime JsRuntime
+
+@implements IDisposable
+
+@* Summary: Loads and displays default or user-customized application links, including link creation, deletion, and reordering. *@
+@* Referenced by: AuthenticatedPortal.razor. *@
+
+
+@if (TableType == "Default")
+{
+    //Display the Default Links if there are any
+    if(@ALinksDefault != null)
+    {
+        foreach(var al in @ALinksDefault)
+        {
+            @if (UsrR == null || ((emergList.Contains(@al.DName) && UsrR.Contains("Emergency"))) || !UsrR.Contains("Emergency"))
+            {
+                @if(!dupCheck.Contains(@al.Url + al.DName))
+                {
+                    @if (al.sTime == null || al.sTime == "" || ((String.Compare(theTime, al.sTime) >= 0) && (String.Compare(theTime, al.eTime) <= 0)))
+                    //@if (al.sTime == null || al.sTime == "" || ((String.Compare(testTime, al.sTime) >= 0) && (String.Compare(testTime, al.eTime) <= 0)))
+                    {
+                        dupCheck.Add(@al.Url + al.DName);
+                        <td style="display: inline">
+                            <a href=@al.Url target="_blank" @onclick="(() => DefClick(al.ALID))">
+                                <div class="myAL" style="width:75px; height: 75px; margin:5px; background-image: linear-gradient(#017ABD, #0D58A5); color:white; cursor:pointer; border-radius:10px; text-align:center; vertical-align:middle; display:table-cell; border: 2px outset white;">
+                                    @if (al.img != null)
+                                    {
+                                        string img64 = Convert.ToBase64String(al.img);
+                                        <img src="data:image/gif;base64,@img64" style="width:100%; height:100%; border-radius:5px;" title="@al.DName" />
+                                    }
+                                    else if (al.Pinned != null && al.Pinned != "")
+                                    {
+                                        <div>
+                                            <i class="@al.Pinned" /><br />
+                                            @al.DName
+                                        </div>
+                                    }
+                                    else
+                                    {
+                                        <div>@al.DName</div>
+                                    }
+                                </div>
+                            </a>
+                        </td>
+                    }
+                }
+            }
+        }
+    }
+}
+else if(TableType == "Custom")
+{
+    <style>
+        @@font-face {
+            font-family: "bootstrap-icons";
+            src: url("./fonts/bootstrap-icons.woff2?524846017b983fc8ded9325d94ed40f3") format("woff2"), url("./fonts/bootstrap-icons.woff?524846017b983fc8ded9325d94ed40f3") format("woff");
+        }
+    </style>
+    <td style="display: inline-block; vertical-align:top;" draggable="false">
+        <div style="width:75px; height: 75px; margin:2px; background-image: linear-gradient(#00aa72, #129850); color:white; cursor:pointer; font-size:3rem; text-align:center; border-radius:10px; border: 2px outset white;" class="bi myAL bi-plus-circle" @onclick=OpenLinkPop>
+        </div>
+        <br/>
+    </td>
+    @if (popOpen)
+    {
+        //Modal toggle for creating new custom links
+        int i;
+        if (@ALinksCustom == null)
+        {
+            i = 0;
+        }
+        else
+        {
+            i = @ALinksCustom.Count;
+        }
+
+        <CustomALinkComp TID=@CustomTID TIndex=@i OnClose=@CloseLinkPOP></CustomALinkComp>
+    }
+    if(@ALinksCustom != null)
+    {
+        //<div ondragover="event.preventDefault();">
+        @foreach(var al in @ALinksCustom)
+        {
+            <td style="display: inline-block; vertical-align:top;" draggable="true" @key="al.ALID" @ondrop="@(()=> myDrop(al))" @ondrag="@(()=> startDrag(al))">
+                <a href=@al.Url target="_blank" draggable="false">
+                    <div style="font-size:3rem; width:75px; margin:2px; cursor:pointer; text-align: center; border-radius:10px; position:relative;" class="myAL">
+                        @if (@al.img != null)
+                        {
+                            string img64 = Convert.ToBase64String(al.img);
+                            <div href=@al.Url target="_blank" style="width:75px; height: 75px; color:white; text-align: center; border-radius:10px; border: 2px outset white;">
+                                <img src="data:image/gif;base64,@img64" style="width:100%; height:100%; border-radius:5px; vertical-align: top;" title="@al.DName" draggable="false"/>
+                                <button href="" type="button" class="close" @onclick="()=>DeleteAL(al.ALID)" @onclick:preventDefault style="top: 5px; right: 5px; font-size: 1.5rem; background-color:white; border-color:transparent; color:#0D58A5; position: absolute; border-radius: 50px; width:19px; height:19px; padding:0px; line-height: 17px;" ><span style="font-weight:bold;">&times;</span></button>
+                            </div>
+                            
+                            
+                        }
+                        else if(@al.Pinned!="" && @al.Pinned!=null)
+                        {
+                            //Custom link has a bootstrap icon
+                            <div href=@al.Url target="_blank" style="width:75px; height: 75px; background-image: linear-gradient(#017ABD, #0D58A5); color:white; text-align: center; border-radius:10px; border: 2px outset white;">
+                                <i class="@al.Pinned"/>
+                                <button href="" type="button" class="close" @onclick="()=>DeleteAL(al.ALID)" @onclick:preventDefault style="top: 5px; right: 5px; font-size: 1.5rem; background-color:white; border-color:transparent; color:#0D58A5; position: absolute; border-radius: 50px; width:19px; height:19px; padding:0px; line-height: 17px;" ><span style="font-weight:bold;">&times;</span></button>
+                            </div>
+                        }
+                        else
+                        {
+                            //Custom link has default chain link icon
+                            <div href=@al.Url target="_blank" style="width:75px; height: 75px; background-image: linear-gradient(#017ABD, #0D58A5); color:white; text-align: center; border-radius:10px; border: 2px outset white;">
+                                <i class="bi-link"/>
+                                <button href="" type="button" class="close" @onclick="()=>DeleteAL(al.ALID)" @onclick:preventDefault style="top: 5px; right: 5px; font-size: 1.5rem; background-color:white; border-color:transparent; color:#0D58A5; position: absolute; border-radius: 50px; width:19px; height:19px; padding:0px; line-height: 17px;" ><span style="font-weight:bold;">&times;</span></button>
+                            </div>
+                        }
+                        
+                        <div style="font-size:14px; overflow-x:clip; overflow-y:hidden; color: black;">@al.DName</div>
+                    </div>
+                </a>
+            </td>
+        }
+        //</div>
+    }
+}
+
+<style>
+    .myAL:hover{
+        animation: pulse 1s infinite;
+        transition: .3s;
+    }
+    @@keyframes pulse{
+        0%{
+            transform: scale(1);
+        }
+        70%{
+            transform: scale(.9);
+        }
+        100%{
+            transform: scale(1);
+        }
+    }
+</style>
+
+@code {
+    string theTime;
+    Timer aTimer;
+
+    public List<string> dupCheck;
+
+    public List<AppTableModel> ATables;
+    public List<AppLinkModel> ALinksDefault;
+    public List<AppLinkModel> temp;
+    public List<AppLinkModel> ALinksCustom;
+    [Parameter]
+    public string TableType { get; set; } //Default or Custom
+    [Parameter]
+    public string UsrT { get; set; } //Staff, Student Person
+    [Parameter]
+    public string UsrR { get; set; } //Job Title or Student (Null on public Page)
+    [Parameter]
+    public List<string> UsrL { get; set; } //Location of User (Not reliable for staff use MemberOf for Staff to obtain alist of locations/groups)
+    [Parameter]
+    public string UsrID { get; set; } //User ID for custom Applink Tables
+
+    private int CustomTID = -1;
+    private bool popOpen = false;
+
+    List<string> emergList = new List<string> { "ICT-HEAT", "O365", "MyLearnBW" };
+
+    string RenTime;
+
+    protected override async Task OnInitializedAsync(){
+        aTimer = new Timer(Tick, null, 0, 1000);
+        dupCheck = new List<string>();
+        ATables = (await sqlSer.GetAppTables(UsrT, UsrR, UsrID, UsrL)).ToList();
+        ALinksDefault = new List<AppLinkModel>();
+        RenTime = DateTime.Now.ToString("HH:mm");
+        foreach(var t in ATables)
+        {
+            if (t.DName == "Default")
+            {
+
+                temp = (await sqlSer.GetAppLinks(t.ATID)).ToList();//Fill list of default links attached to user
+                if(temp != null)
+                {
+                    foreach(var a in temp)//There is Default for Role and Default for All Staff
+                    {
+                        ALinksDefault.Add(a);
+                    }
+                }
+            }
+            else if (t.DName == "Custom")
+            {
+                CustomTID = t.ATID;
+                ALinksCustom = (await sqlSer.GetAppLinks(t.ATID)).ToList();//Fill list of custom links attached to user
+            }
+        }
+
+        sqlSer.updateLinkIndex(ALinksCustom);
+
+        if(CustomTID == -1 && TableType == "Custom")//If the user doesn't have a custom table of custom links create one
+        {
+            sqlSer.AddAppTableOwner(UsrID);
+        }
+
+    }
+
+    private void Tick(object _)
+    {
+        theTime = DateTime.Now.ToString("HH:mm");
+        dupCheck = new List<string>();
+        InvokeAsync(StateHasChanged);
+    }
+
+    public void Dispose()
+    {
+        aTimer?.Dispose();
+    }
+
+    private void OpenLinkPop()//open the modal for creating custom links
+    {
+        popOpen = true;
+    }
+
+    private void CloseLinkPOP(bool sub)//close the modal for creating custom links and refresh the displayed links
+    {
+        popOpen = false;
+        if (sub)
+        {
+            RefreshLinks();
+        }
+    }
+
+    private async void RefreshLinks()//Refresh the page to display updated components
+    {
+        ALinksCustom = (await sqlSer.GetAppLinks(CustomTID)).ToList();
+        NavigationManager.NavigateTo("/BW_Portal", true);
+    }
+    private async void DeleteAL(int ALID)//Delete custom link
+    {
+        bool confirmed = await JsRuntime.InvokeAsync<bool>("confirm", "Remove Custom Link?");
+        if (confirmed)
+        {
+            sqlSer.DeleteAppLink(ALID);
+            NavigationManager.NavigateTo("/BW_Portal", true);
+        }
+    }
+
+    int currentIndex;
+
+    private void myDrop(AppLinkModel al)
+    {
+        if (al != null)
+        {
+            var index = GetIndex(al);
+            var current = ALinksCustom[currentIndex];
+            ALinksCustom.RemoveAt(currentIndex);
+            ALinksCustom.Insert(index, current);
+            currentIndex = index;
+            sqlSer.updateLinkIndex(ALinksCustom);
+
+            StateHasChanged();
+        }
+    }
+
+    private void startDrag(AppLinkModel al)
+    {
+        currentIndex = GetIndex(al);
+    }
+
+    int GetIndex(AppLinkModel al)
+    {
+        return ALinksCustom.FindIndex(a => a.ALID == al.ALID);
+    }
+
+    void DefClick(int linkID)
+    {
+        //UpdateSQL
+        sqlSer.DefaultLinkClick(linkID);
+    }
+
+}

@@ -1,0 +1,275 @@
+﻿@page "/D_Portal"
+
+@using Microsoft.Identity.Web
+@using Microsoft.Graph
+@using System.Text
+@using Azure.Identity;
+
+@inject Microsoft.Graph.GraphServiceClient GraphServiceClient
+@inject BW_Web_Portal.Data.AccessService.IMailService mailSer
+@inject BW_Web_Portal.Data.AccessService.CacheService cacheSer
+@inject MicrosoftIdentityConsentAndConditionalAccessHandler ConsentHandler
+@inject Microsoft.Extensions.Configuration.IConfiguration config
+@inject IJSRuntime JsRuntime;
+
+@* Summary: Provides an administrator page that retrieves portal sign-in activity and charts daily unique sign-ins for a selected date range. *@
+@* Referenced by: AuthenticatedPortal.razor contains a disabled link to the /D_Portal route. *@
+
+
+
+<AuthorizeView Roles="PortalAdmin" Context="top">
+    <Authorized>
+        <h3>Data Page</h3>
+        <a href="BW_Portal">Home</a>
+        <br/>
+        <br/>
+        <InputDate @bind-Value="@startDate" max="@endDate.ToString("yyyy-MM-dd")" min="@endDate.AddDays(-30).ToString("yyyy-MM-dd")" style="width:110px; height:38px; margin-right: 10px;"></InputDate>
+        <InputDate @bind-Value="@endDate" min="@startDate.ToString("yyyy-MM-dd")" style="width:110px; height:38px; margin-right: 10px;"></InputDate>
+        <button type="button" @onclick="@DataRefresh">
+            Refresh Data
+        </button>
+        <br/>
+        @if (GetData)
+        {
+            <h3>Collecting Data</h3>
+        }
+        @if(!GetData && !myFirstData && Series !=null && Series.Count>0)
+        {
+            <h3>showing chart</h3>
+            <MudChart ChartType="ChartType.Bar" ChartSeries="@Series" XAxisLabels="@XAxisLabels" Width="100%" Height="350px">
+                <CustomGraphics>
+                    
+                </CustomGraphics>
+            </MudChart>
+
+            <style>
+                .mud-chart-bar {
+                    stroke-width: 20
+                }
+            </style>
+        }
+
+
+    </Authorized>
+</AuthorizeView>
+
+@code {
+    DateTime startDate = new DateTime();
+    DateTime endDate = new DateTime();
+    List<DateTime> myDateRange = new List<DateTime>();
+    GraphServiceClient GSC;
+
+    public List<ChartSeries> Series = new List<ChartSeries>();
+
+    public string[] XAxisLabels = {};
+
+
+    private bool myFirstData = false;
+
+    private int datasetsCount = 0;
+    private int labelsCount = 0;
+    List<int> DayCounts;
+
+    public class SPSI
+    {
+        public string username { get; set; }
+        public DateTime LoginDate { get; set; }
+
+        public bool userInList(string u, DateTime d, List<SPSI> SignInList)
+        {
+            foreach(var us in SignInList)
+            {
+                if (us.username == u && us.LoginDate.ToString("yyyy-MM-dd") == d.ToString("yyyy-MM-dd"))//Same username and date
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+        public int CountDay(DateTime d, List<SPSI> SignInList)
+        {
+            int i = 0;
+            foreach (var us in SignInList)
+            {
+                if (us.LoginDate.ToString("yyyy-MM-dd") == d.ToString("yyyy-MM-dd"))//Same date
+                {
+                    i = i + 1;
+                }
+            }
+            return i;
+        }
+    }
+    SPSI SIFunc = new SPSI();
+    List<SPSI> UniqueSignIn = new List<SPSI>();
+    int FailedSign;
+    bool CDG = false;
+
+    protected async Task SetOrCreateData()
+    {
+        BW_Web_Portal.Data.AccessService.CacheService.DateCount DC = cacheSer.GetDCache();
+        if (DC.myCounts == null)
+        {
+            CDG = true;
+            startDate = DateTime.Now.AddDays(-6);
+            endDate = DateTime.Now;
+            GetData = false;
+
+            await DataRefresh();
+        }
+        else
+        {
+            CDG = true;
+            startDate = DC.sDate;
+            endDate = DC.eDate;
+
+            myDateRange = new List<DateTime>();
+            DayCounts = new List<int>(DC.myCounts);
+            GetData = true;
+            for (var dt = startDate; dt <= endDate; dt = dt.AddDays(1))
+            {
+                myDateRange.Add(dt);
+            }
+            labelsCount = myDateRange.Count();
+            myFirstData = true;
+
+        }
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (!CDG)
+        {
+            await SetOrCreateData();
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (myFirstData)
+        {
+            GetData = false;
+            Series.Add(new ChartSeries() { Name = "Daily Unique Sign Ins", Data = DateCountData().ToArray() });
+            XAxisLabels = GetDefaultDataLabels().ToArray();
+            myFirstData = false;
+            StateHasChanged();
+        }
+    }
+
+
+    bool GetData;
+    async Task DataRefresh()
+    {
+
+        if (!GetData && !myFirstData && Series.Count == 0)
+        {
+            myDateRange = new List<DateTime>();
+            DayCounts = new List<int>();
+            GetData = true;
+            for (var dt = startDate; dt <= endDate; dt = dt.AddDays(1))
+            {
+                myDateRange.Add(dt);
+                DayCounts.Add(0);
+            }
+            labelsCount = myDateRange.Count();
+
+            FailedSign = 0;
+            UniqueSignIn = new List<SPSI>();
+            var credentials = new ClientSecretCredential(
+                        config["AzureAD:TenantId"],
+                        config["AzureAD:ClientId"],
+                        config["AzureAD:ClientSecret"],
+                        new TokenCredentialOptions { AuthorityHost = AzureAuthorityHosts.AzurePublicCloud });
+
+            GSC = new GraphServiceClient(credentials);
+            string sFill = "createdDateTime ge " + startDate.ToString("yyyy-MM-dd") + "T00:00:00Z and createdDateTime le " + endDate.ToString("yyyy-MM-dd") + "T23:59:59Z and AppDisplayName eq 'Bluewater Portal - BWDSB'";
+            var SignInResults = await GSC.AuditLogs.SignIns.Request().Filter(sFill).GetAsync();
+            sFill = "";
+
+            List<string> tempDS = new List<string>();
+            foreach (DateTime dt in myDateRange)
+            {
+                tempDS.Add(dt.ToString("yyyy-MM-dd"));
+            }
+
+            do
+            {
+                foreach (var s in SignInResults.CurrentPage)
+                {
+                    if (s.ConditionalAccessStatus.ToString() == "Success")
+                    {
+                        //Check for duplicates then add to list of unique users
+                        DateTime newD = DateTime.Parse(s.CreatedDateTime.ToString().Split('T')[0]);
+                        if (!(SIFunc.userInList(s.UserPrincipalName, newD, UniqueSignIn)))
+                        {
+                            SPSI tempS = new SPSI();
+                            tempS.username = s.UserPrincipalName;
+                            tempS.LoginDate = newD;
+                            UniqueSignIn.Add(tempS);
+
+                            int index = tempDS.FindIndex(x => x == newD.ToString("yyyy-MM-dd"));
+                            if(index!=null && index>=0 && index < tempDS.Count())
+                            {
+                                DayCounts[index] += 1;
+                            }
+                        }
+                    }
+                    else
+                    {
+                        //increase counter for failed sign ins
+                        FailedSign += 1;
+                    }
+                }
+            } while (SignInResults.NextPageRequest != null && (SignInResults = SignInResults.NextPageRequest.GetAsync().Result).Count > 0);
+            
+
+            BW_Web_Portal.Data.AccessService.CacheService.DateCount DC = new BW_Web_Portal.Data.AccessService.CacheService.DateCount(startDate, endDate, DayCounts);
+
+            cacheSer.SetDCache(DC);
+            GetData = false;
+            myFirstData = true;
+
+        }
+        StateHasChanged();
+    }
+
+
+    private List<string> GetDefaultDataLabels()
+    {
+        var labels = new List<string>();
+        //labels.Add(startDate.ToString("yyyy-MM-dd") + " - " + endDate.ToString("yyyy-MM-dd"));
+        for (var index = 0; index < labelsCount; index++)
+        {
+            labels.Add(myDateRange[index].ToString("yyyy-MM-dd" + System.Environment.NewLine+"("+DayCounts[index]+")"));
+        }
+
+        return labels;
+    }
+
+    
+
+    private List<double> DateCountData()
+    {
+        var data = new List<double>();
+        /*for (var index = 0; index < labelsCount; index++)
+            {
+            int i = 0;
+                foreach (SPSI s in UniqueSignIn)
+                {
+                if (s.LoginDate.ToString("yyyy-MM-dd") == myDateRange[index].ToString("yyyy-MM-dd"))
+                {
+            i += 1;
+            }
+            }
+            data.Add(i);
+        }*/
+        
+
+        foreach (int t in DayCounts)
+        {
+            data.Add(t);
+        }
+        return data;
+    }
+
+
+}

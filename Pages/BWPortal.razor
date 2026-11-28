@@ -1,0 +1,37 @@
+﻿@page "/BW_Portal"
+@page "/BW_Portal/{myState}"
+
+@using System.Security.Claims
+@using Microsoft.AspNetCore.Components.Authorization
+@inject AuthenticationStateProvider AuthenticationStateProvider
+
+@* Summary: Defines the portal routes and selects the authenticated portal component for the primary portal route. *@
+@* Referenced by: Index.razor navigates to the /BW_Portal route. *@
+
+@if (true)
+{
+    //For Staff and Students
+    <AuthenticatedPortal StateVars="@myState">
+
+    </AuthenticatedPortal>
+}
+@if(false){
+    //For Public Use
+    <PublicPortal>
+
+    </PublicPortal>
+}
+
+@code {
+    [Parameter]
+    public string myState { get; set; } = "default";
+
+    public AuthenticationState authState;
+    protected override async Task OnInitializedAsync()
+    {
+        //authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+        //var myURI = "MicrosoftIdentity/Account/SignIn";
+        //System.Diagnostics.Process.Start(myURI);
+        authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+    }
+}

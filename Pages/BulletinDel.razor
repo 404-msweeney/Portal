@@ -1,0 +1,183 @@
+﻿@using Microsoft.AspNetCore.Builder
+@using BW_Web_Portal.Data.Models
+@using System.ComponentModel.DataAnnotations
+@using System
+@using System.Net
+@using static Pages.MultiSelect
+@inject BW_Web_Portal.Data.AccessService.SQLService sqlSer
+@inject IJSRuntime JsRuntime;
+
+@using System.Web
+@inject NavigationManager NavigationManager
+
+@* Summary: Lists bulletins created by the current user for a selected category and supports previewing or deleting them. *@
+@* Referenced by: BullScrollComp.razor. *@
+
+<div class="modal fade show" style="display:block; background-color: rgba(10,10,10,.8);" aria-modal="true" role="dialog" @onclick="outsideClick">
+   <div class="modal-dialog">
+      <div class="modal-content" @onmouseover="MouseIn" @onmouseout="MouseOut">
+         <div class="modal-header" style="background-image: linear-gradient(#017ABD, #0D58A5); color:white;">
+            <h4 class="modal-title">Delete Created Bulletins</h4>
+            <button type="button" class="close"
+               @onclick="@Cancel">X</button>
+         </div>
+         <div class="modal-body" style="height: 500px;">
+            <div class="container">
+              <div class="grid gridDel">
+
+                    @if (myBulls != null && myBulls.Count > 0)
+                    {
+                        //Display bulletins targeted to user type if there are any.
+                        foreach(var bul in myBulls)
+                        {
+                            <div class="grid-item gridItmDel">
+                                <div class="card" style="margin:2px;">
+                                    <div class="card-body">
+                                        <i class="bi bi-trash" style="position: absolute; top: 2px; right: 30px; color: black;" @onclick='(() => BullDel(bul))'/>
+                                        <i class="bi bi-arrows-fullscreen" style="position: absolute; top: 2px; right: 2px; color: black;" @onclick='(() => BullFull(bul))'/>
+                                        <h5 class="card-title">@bul.Subject</h5>
+                                        @if(@bul.Body.Length >= 150)
+                                        {
+                                            <p class="card-text">@bul.Body.Substring(0, 150)...</p>
+                                        }
+                                        else
+                                        {
+                                            <p class="card-text">@bul.Body</p>
+                                        }
+                                    </div>
+                                </div>
+                            </div>
+                        }
+                    }
+                    else
+                    {
+                        <div>No Bulletins created by user</div>
+                    }
+
+                  <div class="grid-sizerDel"></div>
+
+                  <style media="screen and (max-width:600px)">
+                        .grid-sizerDel,
+                        .grid-item {
+                          width: 100%;
+                        }
+                  </style>
+                  <style media="screen and (min-width:601px)">
+                        .grid-sizerDel,
+                        .grid-item {
+                          width: 33%;
+                        }
+                  </style>
+                  
+              </div>
+          </div>
+         </div>
+      </div>
+   </div>
+</div>
+
+@if (showModal)
+{
+    <BullPOP bul=@bulModal OnClose=@closeBull></BullPOP>
+}
+
+@functions {
+    protected async override Task OnAfterRenderAsync(bool firstRender)//initialize scrollspy component and masonry layout for bulletins
+    {
+        await JsRuntime.InvokeAsync<object>("initializeMasonryDel");
+    }
+}
+
+@code {
+    [Parameter]
+    public string BCType{ get; set; }
+
+    [Parameter]
+    public string UsrID { get; set; } //User ID for Creator
+
+    public List<BulletinModel> myBulls = new List<BulletinModel>();
+    public List<BulletinModel> allBulls = new List<BulletinModel>();
+    public BulletinModel bulModal { get; set; }
+    public bool showModal = false;
+
+    protected override async Task OnInitializedAsync()
+    {
+        allBulls = (await sqlSer.GetBulls()).ToList();//Obtain bulletins.
+        foreach(var bull in allBulls)
+        {
+            bull.Body = bull.Body.Replace("<br />", "\r\n").Replace("<br />", "\n");
+            if (UsrID == bull.Creator)
+            {
+                if(BCType == "Targeted Staff")
+                {
+                    if(bull.UserRole != null && bull.UserLocation != null)
+                    {
+                        myBulls.Add(bull);
+                    }
+                }
+                else if (BCType == "Targeted Location")
+                {
+                    if(bull.UserRole == null && bull.UserLocation != null)
+                    {
+                        myBulls.Add(bull);
+                    }
+                }
+                else if (BCType == "Outage")
+                {
+                    if (bull.UserRole == null && bull.UserLocation == "Outage")
+                    {
+                        myBulls.Add(bull);
+                    }
+                }
+                else
+                {
+                    if(bull.UserRole == null && bull.UserLocation == null)
+                    {
+                        myBulls.Add(bull);
+                    }
+                }
+                
+            }
+        }
+    }
+
+    public void BullFull(BulletinModel b)
+    {
+        bulModal = b;
+        showModal = true;
+    }
+    public void BullDel(BulletinModel b)
+    {
+        sqlSer.DeleteBul(b.BullID);
+        NavigationManager.NavigateTo("/BW_Portal", true);
+    }
+    public void closeBull()
+    {
+        showModal = false;
+    }
+
+    [Parameter] public EventCallback<bool> OnClose { get; set; }
+
+    bool isInside = false;
+    private Task Cancel()//Close the modal
+    {
+        return OnClose.InvokeAsync();
+    }
+
+    void MouseIn()//Mouse is inside the Modal content
+    {
+        isInside = true;
+    }
+    void MouseOut()//Mouse is outside the Modal content
+    {
+        isInside= false;
+    }
+    void outsideClick()//Close the modal if click outside the content.
+    {
+        if (!isInside)
+        {
+            Cancel();
+        }
+    }
+}
+

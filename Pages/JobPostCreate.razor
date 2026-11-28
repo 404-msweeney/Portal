@@ -1,0 +1,219 @@
+﻿@using Microsoft.AspNetCore.Builder
+@using BW_Web_Portal.Data.Models
+@using System.ComponentModel.DataAnnotations
+@using System
+@using System.Net
+@using static Pages.MultiSelect
+@inject BW_Web_Portal.Data.AccessService.SQLService sqlSer
+@inject IJSRuntime JsRuntime;
+
+@using System.Web
+@inject NavigationManager NavigationManager
+
+@* Summary: Provides a validated job-posting form that uploads a posting document and saves its metadata. *@
+@* Referenced by: AdminPage.razor and JobPostings.razor. *@
+
+<div class="modal fade show" style="display:block; background-color: rgba(10,10,10,.8);" aria-modal="true" role="dialog" @onclick="outsideClick">
+   <div class="modal-dialog">
+      <div class="modal-content" @onmouseover="MouseIn" @onmouseout="MouseOut">
+         <div class="modal-header" style="background-image: linear-gradient(#017ABD, #0D58A5); color:white;">
+            <h4 class="modal-title">Create Job Posting</h4>
+            <button type="button" class="close"
+               @onclick="@Cancel">X</button>
+         </div>
+         <div class="modal-body">
+            <EditForm autocomplete="off" Model="@newJ" OnValidSubmit="@OnSubmit">
+                <DataAnnotationsValidator />
+                <table>
+                    <tr>
+                        <td>
+                                <label for="myRef">Reference Number: </label>
+                        </td>
+                        <td>
+                            <InputNumber @bind-Value="newJ.JRefNum" min="1" style="width:100%;" />
+                            <ValidationMessage For="@(() => newJ.JRefNum)" />
+                        </td>
+                    </tr>
+                    <tr>
+                        <td>
+                            <label>Job Posting: </label>
+                        </td>
+                        <td>
+                            <InputFile OnChange="LoadFiles" @bind-Value="@selectedFiles"/>
+                            <label style="display: @fileErMsg; color: red; font: 16px Helvetica, sans-serif;">File Selection is required.</label>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td>
+                            <label for="mySub">Classification: </label>
+                        </td>
+                        <td>
+                            <InputSelect id="myTyp" @bind-Value="@newJ.JClass" cols="">
+                                @foreach (string item in JCs)
+                                {
+                                    <option value="@item">@item</option>
+                                }
+                            </InputSelect>
+                            <ValidationMessage For="@(() => newJ.JClass)" />
+                        </td>
+                    </tr>
+                    <tr>
+                        <td>
+                            <label for="myBod">Job Title: </label>
+                        </td>
+                        <td>
+                            <InputText id="myBod" @bind-Value="@newJ.JTitle" style="width:100%;" cols=""/>
+                            <ValidationMessage For="@(() => newJ.JTitle)" />
+                        </td>
+                    </tr>
+                    <tr>
+                        <td>
+                            <label for="myLoc">Location: </label>
+                        </td>
+                        <td>
+                            <InputText id="myLoc" @bind-Value="@newJ.JLoc" style="width:100%;" cols=""/>
+                            <ValidationMessage For="@(() => newJ.JLoc)" />
+                        </td>
+                    </tr>
+                    <tr>
+                        <td>
+                            <label for="myTyp">Job Type: </label>
+                        </td>
+                        <td>
+                            <InputSelect id="myTyp" @bind-Value="@newJ.JType" cols="">
+                                @foreach (string item in JTypes)
+                                {
+                                    <option value="@item">@item</option>
+                                }
+                            </InputSelect>
+                            <ValidationMessage For="@(() => newJ.JType)" />
+                        </td>
+                    </tr>
+                    <tr>
+                        <td>
+                            <label for="myCD">Closing Date: </label>
+                        </td>
+                        <td>
+                            <InputDate id="myCD" min="@DateTime.Now.ToString("yyyy-MM-dd")" @bind-Value="@newJ.JCloseDate" cols=""/>
+                            <ValidationMessage For="@(() => newJ.JCloseDate)" />
+                        </td>
+                    </tr>
+                </table>
+
+                <br/>
+                <button type="submit">Create Posting</button>
+            </EditForm>
+         </div>
+      </div>
+   </div>
+</div>
+
+
+@code {
+    public NewJob newJ;
+
+    public string fileErMsg = "none";
+
+    List<string> JTypes = new List<string> { "Full Time","Part Time","Contract/term","Occaisional" };
+    List<string> JCs = new List<string> { "Teaching","Support","Management" };
+
+    [Parameter]
+    public string UsrID { get; set; } //User ID for Creator
+    [Required]
+    List<IBrowserFile>? selectedFiles;
+    byte[] myFile;
+
+    public class NewJob
+    {
+        [Range(1, int.MaxValue, ErrorMessage = "Input valid number (Only numbers greater than 0 are valid)")]
+        public int JRefNum { get; set; }
+        [NotNullOrWhiteSpaceValidator (ErrorMessage = "Class cannot be empty or white space.")]
+        public string JClass { get; set; }
+        [NotNullOrWhiteSpaceValidator (ErrorMessage = "Title cannot be empty or white space.")]
+        public string JTitle { get; set; }
+        [NotNullOrWhiteSpaceValidator (ErrorMessage = "Location cannot be empty or white space.")]
+        public string JLoc { get; set; }
+        [Required]
+        public string JType { get; set; }
+        [Required]
+        public DateTime JCloseDate { get; set; }
+
+    }
+
+    public class NotNullOrWhiteSpaceValidatorAttribute : ValidationAttribute
+    {
+        public string msg = "";
+        public NotNullOrWhiteSpaceValidatorAttribute() : base("Invalid Field") { }
+        public NotNullOrWhiteSpaceValidatorAttribute(string Message) : base(Message) { msg = Message; }
+
+        public override bool IsValid(object value)
+        {
+            if (value == null) return false;
+
+            if (string.IsNullOrWhiteSpace(value.ToString())) return false;
+
+            return true;
+        }
+
+        protected override ValidationResult IsValid(Object value, ValidationContext validationContext)
+        {
+            if (IsValid(value)) return ValidationResult.Success;
+            return new ValidationResult(ErrorMessage, new[] { validationContext.MemberName });
+        }
+    }
+
+
+    protected override async Task OnInitializedAsync()
+    {
+        newJ = new NewJob();
+        newJ.JCloseDate = DateTime.Now;
+        newJ.JClass = "Teaching";
+        newJ.JType = "Full Time";
+    }
+
+    [Parameter] public EventCallback<bool> OnClose { get; set; }
+
+    bool isInside = false;
+    private Task Cancel()//Close the modal
+    {
+        //NavigationManager.NavigateTo("/BW_Portal", true);
+        return OnClose.InvokeAsync();
+    }
+
+    void MouseIn()//Mouse is inside the Modal content
+    {
+        isInside = true;
+    }
+    void MouseOut()//Mouse is outside the Modal content
+    {
+        isInside= false;
+    }
+    void outsideClick()//Close the modal if click outside the content.
+    {
+        if (!isInside)
+        {
+            Cancel();
+        }
+    }
+
+    private async void OnSubmit()
+    {
+        if(selectedFiles == null)
+        {
+            fileErMsg = "block";
+        }
+        else if (selectedFiles.Count > 0)
+        {
+            await sqlSer.CreateJobI(newJ.JRefNum, newJ.JClass, newJ.JTitle, newJ.JLoc, newJ.JType, newJ.JCloseDate, selectedFiles[0]);
+            //StateHasChanged();
+            await Cancel();
+        }
+    }
+
+    private async void LoadFiles(InputFileChangeEventArgs e)
+    {
+        fileErMsg = "none";
+        selectedFiles = e.GetMultipleFiles().ToList();
+    }
+
+}

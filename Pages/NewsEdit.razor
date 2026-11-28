@@ -1,0 +1,201 @@
+﻿@using Microsoft.AspNetCore.Builder
+@using BW_Web_Portal.Data.Models
+@using System.ComponentModel.DataAnnotations
+@using System
+@using System.Net
+@using static Pages.MultiSelect
+@inject BW_Web_Portal.Data.AccessService.SQLService sqlSer
+@inject IJSRuntime JsRuntime;
+
+@using System.Web
+@inject NavigationManager NavigationManager
+
+@* Summary: Lists newsletters for a section and opens selected items for preview or editing. *@
+@* Referenced by: NewsLComp.razor. *@
+
+<div class="modal fade show" style="display:block; background-color: rgba(10,10,10,.8);" aria-modal="true" role="dialog" @onclick="outsideClick">
+    <div class="modal-dialog">
+        <div class="modal-content" @onmouseover="MouseIn" @onmouseout="MouseOut">
+            <div class="modal-header" style="background-image: linear-gradient(#017ABD, #0D58A5); color:white;">
+                <h4 class="modal-title">Edit @NewsSection.SectionName Newsletters</h4>
+                <button type="button" class="close"
+                        @onclick="@Cancel">
+                    X
+                </button>
+            </div>
+            <div class="modal-body" style="height: 500px;">
+                <div class="container" style="overflow:scroll; height:480px;">
+                    <div class="flex-container" style="max-width:100%;">
+
+                        @if (activeLetters != null && activeLetters.Count > 0)
+                        {
+                            @foreach (var letter in activeLetters)
+                            {
+                                <div class="item-card" style="width:200px; padding:0;">
+                                    <div class="card" style="margin:2px;">
+                                        
+                                        @if(letter.NewsStatus == "Active")
+                                        {
+                                            <div class="NewsTop" style="width:100%; height:25px; background-color: #7dd29e;"></div>
+                                        }
+                                        else
+                                        {
+                                            <div class="NewsTop" style="width:100%; height:25px; background-color: #de6676;"></div>
+                                        }
+
+                                        <div class="card-body" style="padding:8px; padding-top:0px;">
+                                            <i class="bi bi-pencil" style="position: absolute; top: 2px; right: 30px; color: black;" @onclick='(() => LetterEdit(letter))' />
+                                            <i class="bi bi-arrows-fullscreen" style="position: absolute; top: 2px; right: 2px; color: black;" @onclick='(() => LetterFull(letter))' />
+                                            <h5 class="card-title">@letter.NewsSubject</h5>
+                                            @if (@letter.NewsBody.Length >= 50)
+                                            {
+                                                <p class="card-text">@letter.NewsBody.Substring(0, 50)...</p>
+                                            }
+                                            else
+                                            {
+                                                <p class="card-text">@letter.NewsBody</p>
+                                            }
+                                        </div>
+                                    </div>
+                                </div>
+                            }
+                        }
+                        else
+                        {
+                            <div>No Bulletins created by user</div>
+                        }
+
+                        <div class="grid-sizerDel"></div>
+
+                        <style media="screen and (max-width:600px)">
+                            .grid-sizerDel,
+                            .grid-item {
+                                width: 100%;
+                            }
+                        </style>
+                        <style media="screen and (min-width:601px)">
+                            .grid-sizerDel,
+                            .grid-item {
+                                width: 33%;
+                            }
+                        </style>
+
+                        <style>
+                            .flex-container {
+                                display: flex;
+                                flex-wrap: wrap; /* Allows items to move to the next line */
+                                
+                            }
+
+                            .item-card {
+                                width: 200px;
+                                border: 1px solid #ccc;
+                                padding: 1rem;
+                            }
+                        </style>
+
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@if (showModal)
+{
+    <NewsPop NL=@myNews OnClose=@closeLetter></NewsPop>
+}
+@if (editN)
+{
+    <NewsEditForm UsrID="@UsrID" oldNews=@myNews OnClose=@closeLetter></NewsEditForm>
+}
+
+@functions {
+    protected async override Task OnAfterRenderAsync(bool firstRender)//initialize scrollspy component and masonry layout for bulletins
+    {
+        await JsRuntime.InvokeAsync<object>("initializeMasonryDel");
+    }
+}
+
+@code {
+    [Parameter]
+    public string UsrID { get; set; } //User ID for Creator
+
+    [Parameter]
+    public NewsS NewsSection { get; set; }
+
+    NewsL myNews = new NewsL();
+
+    bool showModal = false;
+    bool editN = false;
+
+    bool finishedInit = false;
+
+    List<NewsS> allSections = new List<NewsS>();
+    List<NewsL> activeLetters = new List<NewsL>();
+    List<NewsA> allAttachments = new List<NewsA>();
+
+    protected override async Task OnInitializedAsync()
+    {
+        activeLetters = (await sqlSer.GetNewsL()).Where(A => A.NSID == NewsSection.SectionID).ToList();
+        activeLetters = activeLetters.OrderBy(e => e.NewsStatus).ToList();
+        allAttachments = (await sqlSer.GetLetA()).Where(a => activeLetters.Any(b => b.NewsID == a.NLID)).ToList();
+
+        foreach (var letter in activeLetters)
+        {
+            letter.NewsBody = letter.NewsBody.Replace("<br />", "\r\n").Replace("<br />", "\n");
+
+        }
+
+        finishedInit = true;
+    }
+
+    [Parameter] public EventCallback<bool> OnClose { get; set; }
+
+    bool isInside = false;
+    private Task Cancel()//Close the modal
+    {
+        return OnClose.InvokeAsync();
+    }
+
+    void MouseIn()//Mouse is inside the Modal content
+    {
+        isInside = true;
+    }
+    void MouseOut()//Mouse is outside the Modal content
+    {
+        isInside = false;
+    }
+    void outsideClick()//Close the modal if click outside the content.
+    {
+        if (!isInside)
+        {
+            Cancel();
+        }
+    }
+
+    public void LetterFull(NewsL l)
+    {
+        //bulModal = b;
+        //recieve Newsletter
+        myNews = l;
+        showModal = true;
+    }
+
+    public void closeLetter()
+    {
+        showModal = false;
+        editN = false;
+        StateHasChanged();
+    }
+
+    public void LetterEdit(NewsL l)
+    {
+        //bulModal = b;
+        //recieve Newsletter
+        myNews = l;
+        editN = true;
+    }
+
+}
+

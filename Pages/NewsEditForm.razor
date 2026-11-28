@@ -1,0 +1,156 @@
+﻿@using Microsoft.AspNetCore.Builder
+@using BW_Web_Portal.Data.Models
+@using System.ComponentModel.DataAnnotations
+@using System
+@using System.Net
+@using static Pages.MultiSelect
+@using Microsoft.Identity.Web
+@using Microsoft.Graph
+@using Azure.Identity;
+@using System.Text
+@inject BW_Web_Portal.Data.AccessService.SQLService sqlSer
+@inject BW_Web_Portal.Data.AccessService.IMailService mailSer
+@inject IJSRuntime JsRuntime;
+@inject Microsoft.Graph.GraphServiceClient GraphServiceClient
+@inject MicrosoftIdentityConsentAndConditionalAccessHandler ConsentHandler
+@inject Microsoft.Extensions.Configuration.IConfiguration config
+
+@using System.Web
+@inject NavigationManager NavigationManager
+
+@* Summary: Provides a modal for editing a newsletter's subject, body, and active status, then persists the changes. *@
+@* Referenced by: NewsEdit.razor. *@
+
+@if (isInitialized)
+{
+    <div class="modal fade show" style="display:block; background-color: rgba(10,10,10,.8);" aria-modal="true" role="dialog" @onclick="outsideClick">
+        <div class="modal-dialog">
+            <div class="modal-content" @onmouseover="MouseIn" @onmouseout="MouseOut">
+                <div class="modal-header" style="background-image: linear-gradient(#017ABD, #0D58A5); color:white;">
+                    <h4 class="modal-title" style="font-size: 22px;">Edit Newsletter</h4>
+                    <button type="button" class="close"
+                            @onclick="@Cancel">
+                        X
+                    </button>
+                </div>
+                <div class="modal-body">
+                    <EditForm Model="myLetter" OnSubmit="@OnSubmit">
+
+                        <table class="formT" style="width:100%;">
+                            <tr style="width:100%;">
+                                <td>
+                                    <label>Subject: </label>
+                                </td>
+                                <td style="width:100%;">
+                                    <InputText autocomplete="off" @bind-Value="@letSub" style="width:100%;" />
+                                </td>
+                            </tr>
+                            <tr style="width:100%;">
+                                <td>
+                                    <label>Body: </label>
+                                </td>
+                                <td>
+                                    <textarea id="myBod" value="@LetMessage" @onchange="@((args) => LetMessage = args.Value.ToString())" style="width:100%;" cols="" />
+                                </td>
+                            </tr>
+                            <tr style="width:100%;">
+                                <td>
+                                    <label>Status: </label>
+                                </td>
+                                <td>
+                                    <select @bind="@letStat">
+                                        <option value="Active">Active</option>
+                                        <option value="Inactive">Inactive</option>
+                                    </select>
+                                </td>
+                            </tr>
+                        </table>
+
+                        <button type="submit" disabled=@(letSub == "" || LetMessage == "")>Edit Newsletter</button>
+                    </EditForm>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+<style>
+    .formT td {
+        padding-bottom: 5px;
+    }
+</style>
+
+@code {
+    bool isInitialized = false;
+
+    bool clickOff = false;
+
+    [Parameter]
+    public string UsrID { get; set; } //User ID for Creator
+    [Parameter]
+    public EventCallback<bool> OnClose { get; set; }
+    [Parameter]
+    public NewsL oldNews { get; set; }
+
+    NewsL myLetter;
+
+    public string LetMessage;
+    DateTime today;
+    string letStat;
+    string letSub;
+
+    protected override async Task OnInitializedAsync()
+    {
+        myLetter = new NewsL();
+        myLetter = oldNews;
+        LetMessage = oldNews.NewsBody;
+        letSub = oldNews.NewsSubject;
+        today = DateTime.Now.Date;
+        letStat = oldNews.NewsStatus;
+        isInitialized = true;
+    }
+
+    bool isInside = false;
+    private Task Cancel()//Close the modal
+    {
+        /*if (!clickOff)//Don't need to refresh page on clicking outside create popup
+        {
+            NavigationManager.NavigateTo("/BW_Portal", true);
+        }*/
+        NavigationManager.NavigateTo("/BW_Portal", true);
+        //StateHasChanged();
+        clickOff = false;
+        return OnClose.InvokeAsync();
+    }
+
+    void MouseIn()//Mouse is inside the Modal content
+    {
+        isInside = true;
+    }
+    void MouseOut()//Mouse is outside the Modal content
+    {
+        isInside = false;
+    }
+    async void outsideClick()//Close the modal if click outside the content.
+    {
+        if (!isInside)
+        {
+            clickOff = true;
+            bool confirmed = await JsRuntime.InvokeAsync<bool>("confirm", "Close The Editor?");
+            if (confirmed)
+            {
+                Cancel();//Brad wanted the outside click turned off
+            }
+        }
+    }
+
+    private async void OnSubmit()
+    {
+        //Update
+        //await sqlSer.CreateNewsL(mySectionID, letSub, LetMessage, today, UsrID, letStat, selectedFiles);
+        await sqlSer.updateNewsL(letSub, LetMessage, today, UsrID, letStat, oldNews.NewsID);
+        NavigationManager.NavigateTo("/BW_Portal", true);
+        await Cancel();
+    }
+
+    
+}

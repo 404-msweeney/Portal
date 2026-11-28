@@ -1,0 +1,145 @@
+﻿
+@* Summary: Provides selectable hour, minute, and AM/PM inputs and reports the resulting time through a callback. *@
+@* Referenced by: BulletinCreator.razor. *@
+@if (false)
+{
+    /*<label>24 Hour Time Input: </label>
+    <InputNumber class="form-control" style="width:80px; display: inline-block;" min="0" max="23" @bind-Value="hours" @oninput="SetHours"></InputNumber>
+
+    <label style="width:10px; display: inline-block; text-align: center; font-weight: 700;"> : </label>
+
+    <InputNumber class="form-control" style="width:80px; display: inline-block;" min="0" max="59" @bind-Value="minutes" @oninput="SetMinutes"></InputNumber>*/
+
+}
+
+<InputSelect class="form-control" style="width:50px; display: inline-block;" @bind-Value="hourstr" @oninput="SetHours">
+    @foreach(string hr in dropHours)
+    {
+        <option>@hr</option>
+    }
+</InputSelect>
+
+<label style="width:10px; display: inline-block; text-align: center; font-weight: 700;"> : </label>
+
+<InputSelect class="form-control" style="width:50px; display: inline-block;" @bind-Value="minstr" @oninput="SetMinutes">
+    @foreach (string mn in dropMins)
+    {
+        <option>@mn</option>
+    }
+</InputSelect>
+<InputSelect class="form-control" style="width:50px; display: inline-block;" @bind-Value="timeCode" @oninput="SetHours">
+    <option>AM</option>
+    <option>PM</option>
+</InputSelect>
+
+@code {
+    [Parameter] public string Date { get; set; }//Start or End
+    [Parameter] public int hours { get; set; }
+    [Parameter] public int minutes { get; set; }
+    [Parameter] public EventCallback<string> OnSet { get; set; }
+
+
+    string hourstr;
+    string minstr;
+    string timeCode;
+
+    protected override async Task OnInitializedAsync()
+    {
+        hourstr = "12";
+        minstr = "00";
+        timeCode = "AM";
+    }
+
+    List<string> dropHours = new List<string>() { "01", "02", "03", "04", "05", "06", "07", "08", "09", "10", "11", "12" };
+    List<string> dropMins = new List<string>() { "00", "05", "10", "15", "20", "25", "30", "35", "40", "45", "55" };
+
+    /*private void SetHours(ChangeEventArgs e)
+    {
+    if(e.Value != "")
+    {
+    hours = Int32.Parse(e.Value.ToString());
+    string result = Date + ":" + hours + ":" + minutes;
+    OnSet.InvokeAsync(result);
+    }
+    }
+    private void SetMinutes(ChangeEventArgs e)
+    {
+    if (e.Value != "")
+    {
+    minutes = Int32.Parse(e.Value.ToString());
+    string result = Date + ":" + hours + ":" + minutes;
+    OnSet.InvokeAsync(result);
+    }
+    }*/
+
+    private void SetHours(ChangeEventArgs e)
+    {
+        if (e.Value != null && e.Value.ToString() != "")
+        {
+            if (e.Value.ToString() == "AM")
+            {
+                timeCode = "AM";
+                if(hourstr == "12")
+                {
+                    hours = 0;
+                }
+                else
+                {
+                    hours = Int32.Parse(hourstr);
+                }
+            }
+            else if (e.Value.ToString() == "PM")
+            {
+                timeCode = "PM";
+                if (hourstr == "12")
+                {
+                    hours = 12;
+                }
+                else
+                {
+                    hours = Int32.Parse(hourstr) + 12;
+                }
+            }
+            else
+            {
+                hourstr = e.Value.ToString();
+                if (e.Value.ToString() == "12")
+                {
+                    if (timeCode == "AM")
+                    {
+                        hours = 0;
+                    }
+                    else if (timeCode == "PM")
+                    {
+                        hours = 12;
+                    }
+                }
+                else
+                {
+                    if (timeCode == "AM")
+                    {
+                        hours = Int32.Parse(hourstr);
+                    }
+                    else if (timeCode == "PM")
+                    {
+                        hours = Int32.Parse(hourstr) + 12;
+                    }
+                }
+
+            }
+            //hours = Int32.Parse(e.Value.ToString());
+            string result = Date + ":" + hours + ":" + minutes;
+            OnSet.InvokeAsync(result);
+        }
+    }
+    private void SetMinutes(ChangeEventArgs e)
+    {
+        if (e.Value != null && e.Value.ToString() != "")
+        {
+            minstr = e.Value.ToString();
+            minutes = Int32.Parse(e.Value.ToString());
+            string result = Date + ":" + hours + ":" + minutes;
+            OnSet.InvokeAsync(result);
+        }
+    }
+}

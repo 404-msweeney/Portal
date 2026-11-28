@@ -1,0 +1,80 @@
+﻿@using Microsoft.AspNetCore.Builder
+@using BW_Web_Portal.Data.Models
+@using System.ComponentModel.DataAnnotations
+@using System
+@using System.Net
+@inject BW_Web_Portal.Data.AccessService.SQLService sqlSer
+@inject IJSRuntime JsRuntime;
+
+@using System.Web
+@inject NavigationManager NavigationManager
+
+@* Summary: Displays the full details of a historical ATE job posting in a dismissible modal. *@
+@* Referenced by: JobPostHistory.razor. *@
+
+<div class="modal fade show" style="display:block; background-color: rgba(10,10,10,.8);" aria-modal="true" role="dialog" @onclick="outsideClick">
+    <div class="modal-dialog" style="max-width:800px;">
+        <div class="modal-content" @onmouseover="MouseIn" @onmouseout="MouseOut">
+            <div class="modal-header" style="background-image: linear-gradient(#017ABD, #0D58A5); color:white;">
+                <h4 class="modal-title">Job Posting Historical @ATEPosting.JHRefNum</h4>
+                <button type="button" class="close"
+                @onclick="@Cancel">
+                    X
+                </button>
+            </div>
+            <div class="modal-body">
+                <div>
+                    Posting: @ATEPosting.JHRefNum
+                </div>
+                <div>
+                    Job Title: @ATEPosting.JHTitle
+                </div>
+                <div>
+                    Job Salary: @ATEPosting.JHSalary
+                </div>
+                <div>
+                    Description:
+                </div>
+                <div>
+                    @((MarkupString)ATEPosting.JHDescription)
+                </div>
+                
+            </div>
+        </div>
+    </div>
+</div>
+
+
+@code {
+    [Parameter] public JobHistModel ATEPosting { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+    }
+
+    [Parameter] public EventCallback<bool> OnClose { get; set; }
+
+    bool isInside = false;
+    private Task Cancel()//Close the modal
+    {
+        //NavigationManager.NavigateTo("/BW_Portal", true);
+        return OnClose.InvokeAsync();
+    }
+
+    void MouseIn()//Mouse is inside the Modal content
+    {
+        isInside = true;
+    }
+    void MouseOut()//Mouse is outside the Modal content
+    {
+        isInside = false;
+    }
+    void outsideClick()//Close the modal if click outside the content.
+    {
+        if (!isInside)
+        {
+            Cancel();
+        }
+    }
+}
+

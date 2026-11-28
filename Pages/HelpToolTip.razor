@@ -1,0 +1,71 @@
+﻿@* Summary: Shows a hover tooltip with component-specific help text alongside its child content. *@
+@* Referenced by: AuthenticatedPortal.razor. *@
+<div class="tooltip-wrapper">
+    @if (Component == "Banner")
+    {
+        //Info message for the Banner component
+        <span style="color: black;">The Banner component cycles through short notifications that are scheduled to appear during a time range after being created by an Administrator.</span>
+    }
+    else if (Component == "Bulletin")
+    {
+        //Info message for the Bulletin component
+        <span style="color: black;">The Bulletin component displays larger notifications. Scrolling through the bulletins highlights the filter on top for what category of bulletins are displayed. Clicking on the filters at the top of the bulletin component will scroll to the category selected.</span>
+    }
+    else if (Component == "DefaultLink")
+    {
+        //Info message for the DefaultLink component
+        <span style="color: black;">The Default Links are links targeted to the User type and Job Title of the signed in user.</span>
+    }
+    else if (Component == "CustomLink")
+    {
+        //Info Message for the CustomLink component
+        <span style="color: black;">The Custom Links are links created by the user when they click the green button and input the link information. Single Sign On (SSO) Links are different than regular links. If you want an SSO link please enter a HEAT request.</span>
+    }
+    @ChildContent
+</div>
+
+<style>
+    .tooltip-wrapper {
+        position: absolute;
+        width: 100%;
+        background-color: transparent;
+        display: inline-block;
+        cursor: help;
+    }
+ 
+    .tooltip-wrapper span {
+        visibility: hidden;
+        position: absolute;
+        width: 200px;
+        bottom: 100%;
+        left: 90%;
+        margin-left: -60px;
+        background-color: #feff9c;
+        text-align: center;
+        padding: 5px 0;
+        border-radius: 6px;
+        z-index: 1;
+        font-size: 12px;
+    }
+ 
+    .tooltip-wrapper span::after {
+        content: "";
+        position: absolute;
+        top: 100%;
+        left: 50%;
+        margin-left: -5px;
+        border-width: 5px;
+        border-style: solid;
+        border-color: #555 transparent transparent transparent;
+    }
+ 
+    .tooltip-wrapper:hover span {
+        visibility: visible;
+    }
+</style>
+ 
+@code {
+    [Parameter] public string Component { get; set; }//Indicator for what info to display
+    [Parameter] public RenderFragment ChildContent { get; set; }
+    [Parameter] public string Text { get; set; }
+}

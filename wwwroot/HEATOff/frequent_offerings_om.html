@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>OM Help Requests</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f9fafb;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    h1 {
+      margin: 40px 0 20px 0;
+      font-size: 28px;
+      font-weight: bold;
+      color: #111827;
+      text-align: center;
+    }
+
+    /* --- Top Buttons --- */
+    .top-buttons {
+      display: flex;
+      gap: 16px;
+      margin-bottom: 40px;
+      justify-content: center;
+      flex-wrap: wrap;
+      padding: 0 20px;
+    }
+
+    .top-buttons .button {
+      background: #2563eb;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      padding: 12px 20px;
+      font-size: 14px;
+      font-weight: 500;
+      text-decoration: none;
+      cursor: pointer;
+      transition: background 0.2s ease;
+    }
+
+    .top-buttons .button:hover {
+      background: #1d4ed8;
+    }
+
+    /* --- Cards --- */
+    .cards {
+      display: flex;
+      gap: 20px;
+      justify-content: center;
+      flex-wrap: wrap;
+      max-width: 1200px;
+      width: 90%;
+    }
+
+    .card {
+      background: white;
+      border-radius: 12px;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.08);
+      flex: 1 1 280px;
+      max-width: 320px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      margin-bottom: 20px;
+    }
+
+    .card-header {
+      padding: 20px;
+      text-align: center;
+      color: white;
+    }
+
+    .card-header.green { background: #22c55e; }
+    .card-header.blue { background: #2563eb; }
+    .card-header.orange { background: #f97316; }
+    .card-header.purple { background: #a78bfa; }
+
+    .card-header svg {
+      width: 48px;
+      height: 48px;
+      margin-bottom: 8px;
+      display: inline-block;
+      fill: white;
+    }
+
+    .card-body {
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .card-body h2 {
+      margin: 0 0 12px 0;
+      font-size: 18px;
+      font-weight: bold;
+      color: #111827;
+      text-align: center;
+    }
+
+    .button {
+      display: block;
+      background: white;
+      border: 1px solid #d1d5db;
+      border-radius: 8px;
+      padding: 10px;
+      text-align: center;
+      font-size: 14px;
+      font-weight: 500;
+      color: #111827;
+      text-decoration: none;
+      transition: all 0.2s ease;
+    }
+
+    .button:hover {
+      background: #f3f4f6;
+    }
+  </style>
+</head>
+<body>
+  <h1>How can we help you today?</h1>
+
+  <!-- Top Buttons -->
+  <div class="top-buttons">
+    <a href="https://ictservicecentre.bwdsb.on.ca/HEAT/Default.aspx?NoDefaultProvider=True#1756145338293" class="button">Go to Heat Home</a>
+    <a href="https://ictservicecentre.bwdsb.on.ca/HEAT/Default.aspx?NoDefaultProvider=True#1756145294853" class="button">I don't see the right ticket type.</a>
+  </div>
+
+  <div class="cards">
+
+    <!-- Student Information -->
+    <div class="card">
+      <div class="card-header green">
+        <!-- Student SVG (head centered) -->
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+          <circle cx="12" cy="7" r="4"/>
+          <path d="M12 11c-5 0-8 4-8 7v3h16v-3c0-3-3-7-8-7z"/>
+        </svg>
+      </div>
+      <div class="card-body">
+        <h2>Student Information</h2>
+        <a href="https://ictservicecentre.bwdsb.on.ca/HEAT/?Scope=SelfService&CommandId=NewServiceRequestByOfferingId&Tab=ServiceCatalog&Template=688EFB11468544F8BF707ECC2F8DECD0" class="button">SIS Issue (Aspen)</a>
+        <a href="https://ictservicecentre.bwdsb.on.ca/HEAT/?Scope=SelfService&CommandId=NewServiceRequestByOfferingId&Tab=ServiceCatalog&Template=BF62C5C780744E32BB7EC0E7BFD51DC3" class="button">SIS Request (Aspen)</a>
+        <a href="https://ictservicecentre.bwdsb.on.ca/HEAT/?Scope=SelfService&CommandId=NewServiceRequestByOfferingId&Tab=ServiceCatalog&Template=71EADED8D3B742E3949570111F253D5C" class="button">Student Transportation Requests</a>
+      </div>
+    </div>
+
+    <!-- Issues -->
+    <div class="card">
+      <div class="card-header blue">
+        <!-- Laptop SVG -->
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+          <path d="M4 5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v9H4V5zm16 11H4l-2 3h20l-2-3z"/>
+        </svg>
+      </div>
+      <div class="card-body">
+        <h2>Issues</h2>
+        <a href="https://ictservicecentre.bwdsb.on.ca/HEAT/?Scope=SelfService&CommandId=NewServiceRequestByOfferingId&Tab=ServiceCatalog&Template=1B8D2F22178643F28A19F01F78DF5E42" class="button">Laptop Issue</a>
+        <a href="https://ictservicecentre.bwdsb.on.ca/HEAT/?Scope=SelfService&CommandId=NewServiceRequestByOfferingId&Tab=ServiceCatalog&Template=110605F51A4A430B9474D5F1483B7ED2" class="button">Application/Software Issue</a>
+        <a href="https://ictservicecentre.bwdsb.on.ca/HEAT/?Scope=SelfService&CommandId=NewServiceRequestByOfferingId&Tab=ServiceCatalog&Template=F89CE8595792473F8137EDE800FF5B3F" class="button">Printer Issue</a>
+      </div>
+    </div>
+
+    <!-- Requests -->
+<div class="card">
+    <div class="card-header purple">
+      <!-- Paper with folded corner SVG -->
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+        <path d="M4 2h12l4 4v16a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z"/>
+        <polyline points="16 2 16 6 20 6" fill="white"/>
+        <line x1="6" y1="10" x2="18" y2="10" stroke="white" stroke-width="2" stroke-linecap="round"/>
+        <line x1="6" y1="14" x2="18" y2="14" stroke="white" stroke-width="2" stroke-linecap="round"/>
+        <line x1="6" y1="18" x2="14" y2="18" stroke="white" stroke-width="2" stroke-linecap="round"/>
+      </svg>
+    </div>
+    <div class="card-body">
+      <h2>Requests</h2>
+      <a href="https://ictservicecentre.bwdsb.on.ca/HEAT/?Scope=SelfService&CommandId=NewServiceRequestByOfferingId&Tab=ServiceCatalog&Template=DE27401F6ED241A380EF6919D14B3455" class="button">Additional Hardware Request</a>
+      <a href="https://ictservicecentre.bwdsb.on.ca/HEAT/?Scope=SelfService&CommandId=NewServiceRequestByOfferingId&Tab=ServiceCatalog&Template=1E0E35DDB4574B69AF30556940CAEF47" class="button">Request for Access</a>
+      <a href="https://ictservicecentre.bwdsb.on.ca/HEAT/?Scope=SelfService&CommandId=NewServiceRequestByOfferingId&Tab=ServiceCatalog&Template=74BE7AF60BEA4F5793802D7CB66F9C82" class="button">Application/Software Request</a>
+    </div>
+  </div>
+  
+
+    <!-- Other -->
+    <div class="card">
+      <div class="card-header orange">
+        <!-- Lock SVG -->
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+          <rect x="5" y="11" width="14" height="10" rx="2" ry="2"/>
+          <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+        </svg>
+      </div>
+      <div class="card-body">
+        <h2>Other</h2>
+        <a href="https://ictservicecentre.bwdsb.on.ca/HEAT/?Scope=SelfService&CommandId=NewServiceRequestByOfferingId&Tab=ServiceCatalog&Template=9E9989FB80C74EB4AB513E8FEBB7AEA8" class="button">General Password Reset</a>
+        <a href="https://ictservicecentre.bwdsb.on.ca/HEAT/?Scope=SelfService&CommandId=NewServiceRequestByOfferingId&Tab=ServiceCatalog&Template=BA098C46C4F3482CAF68F99963A31B2F" class="button">Asset/Equipment Return</a>
+        <a href="https://ictservicecentre.bwdsb.on.ca/HEAT/?Scope=SelfService&CommandId=NewServiceRequestByOfferingId&Tab=ServiceCatalog&Template=BB8CFB07B1154647B09F34B465A57827" class="button">SEA Recall/Repair</a>
+      </div>
+    </div>
+
+  </div>
+</body>
+</html>

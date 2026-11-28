@@ -1,0 +1,45 @@
+﻿@page "/Public_Portal"
+
+<PageTitle>Public Portal</PageTitle>
+
+@attribute [AllowAnonymous]
+@* Summary: Renders the anonymous public portal placeholder and public banner for unauthenticated visitors. *@
+@* Referenced by: BWPortal.razor. *@
+<AuthorizeView>
+    <NotAuthorized>
+        <h3>Public Portal</h3> <LoginDisplay/>
+        <BannerComp UsrT = "Public" UsrR = "" ></BannerComp>
+        <table>
+            <tbody>
+                <tr>
+                    <h1 style="text-align:center;padding-top:80px;">IN DEVELOPMENT</h1>
+                    <h5 style="text-align:center;padding-top:80px">Click 'Log In' in the top left corner to view the staff portal demonstration</h5>
+                    @*<td>
+                        <div style="width: 300px; height: 500px; background-color: white;"></div>
+                        Bulletin Here
+                    </td>
+                    <td>
+                        <table style="display:block;">
+                            <tbody>
+                                <tr>
+                                    @foreach (var t in mytemp)
+                                    {
+                                        <td style="display: inline-block">
+                                            <div style="width:100px; height: 100px; margin:10px; background-color: grey;">
+                                                @t
+                                            </div>
+                                        </td>
+                                    }
+                                </tr>
+                            </tbody>
+                        </table>
+                      </td>*@
+                 </tr>
+             </tbody>
+        </table>
+    </NotAuthorized>
+</AuthorizeView>
+
+@code {
+
+}

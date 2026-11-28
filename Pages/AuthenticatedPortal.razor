@@ -1,0 +1,467 @@
+﻿@page "/A_Portal"
+
+@using Microsoft.Identity.Web
+@using Microsoft.Graph
+@using System.Text
+@inject Microsoft.Graph.GraphServiceClient GraphServiceClient
+@inject MicrosoftIdentityConsentAndConditionalAccessHandler ConsentHandler
+@inject NavigationManager NavigationManager
+
+@* Summary: Builds the authenticated staff or student portal with banners, bulletins, navigation, and application links. *@
+@* Referenced by: BWPortal.razor. *@
+
+<AuthorizeView Context="top">
+    <Authorized>
+        
+        @if (@user == null)
+        {
+            <p><em>Loading...</em></p>
+        }
+        else
+        {
+            @if (@user.JobTitle == "Student")
+            {
+                //Display Student Portal
+                <h3>Student</h3>
+            }
+            else
+            {
+                //Display Staff Portal
+                <div class="container">
+                    @if(false)
+                    {
+                        <a href="mailto:staffportalweb@bwdsb.on.ca?subject=@emailHelpSub&body=@emailHelpBod">Help Email</a>
+                    }
+                    <style>
+                        .close{
+                            border: 0;
+                            background: transparent;
+                            color: white;
+                            padding: 0px;
+                            font-size: 1.5rem;
+                        }
+                        .close:hover{
+                            color: #DEDEDE;
+                        }
+                    </style>
+                    @if (BanC)
+                    {
+                        <AdminBannerComp OnClose="@toggleBanC"></AdminBannerComp>
+                    }
+                    <table style="margin-left: auto;margin-right: auto;">
+                        <tbody>
+                            <tr id="myLog2" style="width:100%; text-align: end;">
+                                <AuthorizeView Roles="PortalAdmin" Context="Auth1">
+                                    <a style="color:#0071C1; font: 16px Helvetica, sans-serif" context="Ad1" href="BW_Portal_Admin">Admin Page</a>
+                                    <br/>
+                                    @if(false)
+                                    {
+                                        <a style="color:#0071C1; font: 16px Helvetica, sans-serif" context="Ad1" href="D_Portal">Data Page</a>
+                                        <br />
+                                    }
+                                </AuthorizeView>
+                                <AuthorizeView Roles="BannerAdmin" Context="Banner">
+                                    <a style="cursor: pointer; color:#0071C1; font: 16px Helvetica, sans-serif" context="Ban" onclick="@toggleBanC">Create Banner</a>
+                                    <br/>
+                                </AuthorizeView>
+                                <LoginDisplay/>
+                            </tr>
+                            <div id="mobileLogo" style="text-align: center;"><img src=./Images/BWLOGO.png style="width:100px;"/></div>
+                            <tr style="align-content:center;">
+                                <td id="bwlogo" class="">
+                                    <img src=./Images/BWLOGO.png style="width:100px;"/>
+                                </td>
+                                <td colspan="2">
+                                    <h1 id="bwTitle1" style="color:#117ABB; text-shadow: 1px 1px 1px black; text-align: center; font-size:2rem;">Staff Portal</h1>
+                                    <h1 id="bwTitle2" style="color:#117ABB; text-shadow: 1px 1px 1px black; text-align: center; font-size:2rem;">Staff Portal</h1>
+                                    <h6 style="color:#117ABB; text-shadow: 1px 1px 1px black; text-align: center; font-size:1.2rem;">Always Learning, Learning All Ways</h6>
+                                </td>
+                                <td id="myLog1" style="width:100px;padding-top:60px;padding-left:40px;">
+                                    
+                                    
+                                    <AuthorizeView Roles="PortalAdmin" Context="Auth2">
+                                        <a style="color:#0071C1; font: 16px Helvetica, sans-serif" context="Ad2" href="BW_Portal_Admin">Admin Page</a>
+                                        <br/>
+                                        @if (false)
+                                        {
+                                            <a style="color:#0071C1; font: 16px Helvetica, sans-serif" context="Ad1" href="D_Portal">Data Page</a>
+                                            <br />
+                                        }
+                                    </AuthorizeView>
+                                    <AuthorizeView Roles="BannerAdmin" Context="Banner2">
+                                        <a style="cursor: pointer; color:#0071C1; font: 16px Helvetica, sans-serif" context="Ban2" onclick="@toggleBanC">Create Banner</a>
+                                        <br/>
+                                    </AuthorizeView>
+                                    <LoginDisplay/>
+                                </td>
+                            </tr>
+                            <tr id="SocMedCon1">
+                                <td colspan="4">
+                                    <div>
+                                        <ul id="SocMed" style="padding-left: 0px; text-align: center;">
+                                            <li>
+                                                <a id="SMF" title="Like Us on Facebook" href="https://www.facebook.com/BluewaterDSB/" target="_blank" class="fa-brands fa-facebook-f"/>
+                                            </li>
+                                            <li>
+                                                <a id="SMT" title="Follow Us on X" href="https://twitter.com/BluewaterDSB" target="_blank" class="fa-brands fa-x-twitter"/>
+                                            </li>
+                                            <li>
+                                                <a id="SMI" title="Instagram" href="https://www.instagram.com/bluewaterdsb/" target="_blank" class="fa-brands fa-instagram"/>
+                                            </li>
+                                            <li>
+                                                <a id="SMY" title="Watch Us on Youtube" href="https://www.youtube.com/channel/UCVPtB5YJc4ihUzluFGSz2zQ" target="_blank" class="fa-brands fa-youtube"/>
+                                            </li>
+                                            <li>
+                                                <a id="SMW" title="Accessibility" href="https://www.bwdsb.on.ca/Accessibility_Standards_for_Customer_Service" target="_blank" class="fa fa-wheelchair"/>
+                                            </li>
+                                            <li>
+                                                <a id="SMM" title="Mobile App" href=" https://launch.customschoolapps.net/bluewater-dist-school-board" target="_blank" class="fa fa-mobile-screen-button" />
+                                            </li>
+                                            <li>
+                                                <a id="SBR" title="Report/Request" href=" mailto:staffportalweb@bwdsb.on.ca?subject=@emailHelpSub&body=@emailHelpBod" class="fa fa-flag"/>
+                                            </li>
+                                        </ul>
+                                    </div>
+                                </td>
+                                
+                            </tr>
+                        </tbody>
+                    </table>
+                    <div id="SocMedCon2" style="width: max-content; margin-left:auto;">
+                        <ul id="SocMed" style="padding-left: 0px; text-align: center;">
+                            <li>
+                                <a id="SMF" title="Like Us on Facebook" href="https://www.facebook.com/BluewaterDSB/" target="_blank" class="fa-brands fa-facebook-f"/>
+                            </li>
+                            <li>
+                                <a id="SMT" title="Follow Us on X" href="https://twitter.com/BluewaterDSB" target="_blank" class="fa-brands fa-x-twitter"/>
+                            </li>
+                            <li>
+                                <a id="SMI" title="Instagram" href="https://www.instagram.com/bluewaterdsb/" target="_blank" class="fa-brands fa-instagram"/>
+                            </li>
+                            <li>
+                                <a id="SMY" title="Watch Us on Youtube" href="https://www.youtube.com/channel/UCVPtB5YJc4ihUzluFGSz2zQ" target="_blank" class="fa-brands fa-youtube"/>
+                            </li>
+                            <li>
+                                <a id="SMW" title="Accessibility" href="https://www.bwdsb.on.ca/Accessibility_Standards_for_Customer_Service" target="_blank" class="fa fa-wheelchair"/>
+                            </li>
+                            <li>
+                                <a id="SMM" title="Mobile App" href=" https://launch.customschoolapps.net/bluewater-dist-school-board" target="_blank" class="fa fa-mobile-screen-button"/>
+                            </li>
+                            <li>
+                                <a id="SBR" title="Report/Request" href=" mailto:staffportalweb@bwdsb.on.ca?subject=@emailHelpSub&body=@emailHelpBod" class="fa fa-flag"/>
+                            </li>
+                        </ul>
+                    </div>
+                    <div style="position: relative;">
+                        <HelpToolTip Component="Banner">
+                            <i class="bi bi-question-circle" @onclick='(() => toggleInfo("Banner"))' style="position: absolute; top:2px; right: 4px; color:white; z-index: 2;"></i>
+                        </HelpToolTip>
+                        <BannerComp @ref="regBan" UsrT = "Staff" UsrR = "@user.JobTitle" UsrL = "@locations"></BannerComp>
+                        <BannerComp @ref="emergBan" UsrT = "Staff" UsrR = "@user.JobTitle" UsrL = "@locations" Emerge="Emergency"></BannerComp>
+                    </div>
+                </div>
+                <style>
+                    #SMF{
+                        background-color: #3b5998;
+                    }
+                    #SMT{
+                        background-color: black;
+                    }
+                    #SMI{
+                        background-color: #405DE6;
+                    }
+                    #SMY{
+                        background-color: #FF0000;
+                    }
+                    #SMW{
+                        background-color: #0067B1;
+                    }
+                    #SMM{
+                        background-color: #02ab07;
+                    }
+                    #SBR{
+                        background-color: #2ad5c0;
+                    }
+                    #SocMedCon1{
+                        display: none;
+                    }
+                    #SocMedCon2{
+                        display: block;
+                    }
+                    #SocMed li{
+                        display:inline;
+                    }
+                    #SocMed li a{
+                        color: #fff;
+                        text-decoration: none;
+                        width: 45px;
+                        line-height: 45px;
+                        text-align: center;
+                        margin-bottom: 5px;
+                        font-size: 16px;
+                        border-radius: 50%;
+                    }
+                    #SocMed li a:hover{
+                        background-color:#117abb;
+                    }
+                    #bwTitle2{
+                            display:none;
+                    }
+                    #mobileLogo{
+                        display:none;
+                    }
+                    #myLog1{
+                            display:block;
+                    }
+                    #myLog2{
+                            display:none;
+                    }
+                    @@media (max-width: 640px) {
+                        #bwlogo{
+                            display:none;
+                        }
+                        #mobileLogo{
+                            display:block;
+                        }
+                        #bwTitle1{
+                            display:none;
+                        }
+                        #bwTitle2{
+                            display:block;
+                        }
+                        #myLog1{
+                            display:none;
+                        }
+                        #myLog2{
+                            display:block;
+                        }
+                        #SocMedCon1{
+                            display: block;
+                        }
+                        #SocMedCon2{
+                            display: none;
+                        }
+                    }
+                </style>
+                
+                
+                <NavMenu StateVars="@StateVars"/>
+
+                @if (showInfo)
+                {
+                    <HelpComp Component=@infoType OnClose=@toggleInfo></HelpComp>
+                }
+
+                <div class="container">
+                    <table style="justify-content:center;">
+                        <tbody>
+                            <tr>
+                                @if(true)//Bulletins
+                                {
+                                    <td id="BullBlock" style="width:100%; position:relative;">
+
+                                        <HelpToolTip Component="Bulletin">
+                                            <i class="bi bi-question-circle" @onclick='(() => toggleInfo("Bulletin"))' style="position: absolute; top:6px; right: 8px; color:white; z-index: 2;"></i>
+                                        </HelpToolTip>
+                                        <BullScrollComp UsrT="Staff" UsrR="@user.JobTitle" UsrL="@locations" userId="@user.Id" showBullC="@isCreator"></BullScrollComp>
+                                    </td>
+                                }
+                                @if (false)
+                                {
+                                    <td id="BullBlock" style="width:100%; position:relative;">
+                                        <NewsLComp userId="@((user.UserPrincipalName).Replace("@bwdsb.on.ca",""))"></NewsLComp>
+                                    </td>
+                                }
+                                <style media="screen and (max-width:999px)">
+                                    #BullBlock{
+                                        display:inline-block;
+                                    }
+                                    #ALDefComp{
+                                        display:inline-block;
+                                    }
+                                    .DAPPS{
+                                        margin-left: 0;
+                                    }
+                                </style>
+                                <style media="screen and (min-width:1000px)">
+                                    #BullBlock{
+                                        display:block;
+                                    }
+                                    .DAPPS{
+                                        margin-left: 0.5rem;
+                                    }
+                                </style>
+                                <td id="ALDefComp" style="position:relative;">
+                                    <HelpToolTip Component="DefaultLink">
+                                        <i class="bi bi-question-circle" @onclick='(() => toggleInfo("DefaultLink"))' style="position: absolute; top:6px; right: 8px; color:white; z-index: 2;"></i>
+                                    </HelpToolTip>
+                                    <div class="DAPPS">
+                                        <h4 class="p-0" style="background-color:#117ABB;color:white; border: 10px solid #117ABB; border-top-left-radius:13px;border-top-right-radius:13px; margin-bottom: 0px;">BWDSB Applications</h4>
+                                        <div style="background-color:#117ABB;color:white; border: 10px solid #117ABB; margin-bottom: 0px;">*some apps are not mobile friendly and not under the school board's control</div>
+                                        <table class="p-0" style="position:relative; display:grid; border-collapse:separate; background-color: #F5F8FC; border: 4px solid #117ABB; height: 520px; overflow-y: scroll; overflow-x:hidden; border-bottom-right-radius: 20px; border-bottom-left-radius: 20px;">
+                                            <tbody>
+                                                <tr class="pb-2 px-2" style="text-align: center;">
+                                                    <ATableComp UsrT = "Staff" UsrR = "@user.JobTitle" UsrL = "@locations" UsrID = "@user.Id" TableType = "Default"></ATableComp>
+                                                </tr>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </td>
+                             </tr>
+                             <tr>
+                                 <td colspan="2">
+                                    <table class="p-0" style="position:relative; display:grid; border-collapse:separate; background-color: #F5F8FC; border: 4px solid #117ABB; border-radius:20px;">
+                                        <HelpToolTip Component="CustomLink">
+                                            <i class="bi bi-question-circle" @onclick='(() => toggleInfo("CustomLink"))' style="position: absolute; top:2px; right: 4px; color:white; z-index: 2;"></i>
+                                        </HelpToolTip>
+                                        <tbody>
+                                            <tr style="width:100%">
+                                                <h4 class="p-0" style="background-color:#117ABB;color:white; border: 10px solid #117ABB; border-top-left-radius:13px;border-top-right-radius:13px;">My Links</h4>
+                                            </tr>
+                                            <tr ondragover="event.preventDefault();">
+                                                <ATableComp UsrT = "Staff" UsrR = "@user.JobTitle" UsrL = "@locations" UsrID = "@user.Id" TableType = "Custom"></ATableComp>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                 </td>
+                             </tr>
+                         </tbody>
+                    </table>
+                    
+                </div>
+                
+            }
+        }
+        
+    </Authorized>
+</AuthorizeView>
+
+
+@code {
+    string emailHelpSub = "Staff Portal Assistance/Suggestions";
+    string emailHelpBod = @"Assistance:%0A
+    Are you receiving an error message?%0A
+%0A
+    What is the error message you received? (Please Include screenshot/picture)%0A
+%0A
+    What happened leading up to the error?%0A
+%0A
+    Did the error happen when you tried to repeat the process?%0A
+%0A
+    Was this on Desktop or a mobile device?%0A
+%0A
+Suggestion/Request:%0A
+    New feature or editing current component? (What component and where)%0A
+%0A
+    New Default Link? Please include Image for link, url of link, Job titles that should have access to link, Number of potential users for change(small groups would be better off adding links to their custom links section)%0A
+%0A
+Questions:%0A
+";
+
+    [Parameter]
+    public string StateVars { get; set; }
+
+    User user;
+    System.Security.Claims.ClaimsPrincipal userR;
+    IUserMemberOfCollectionWithReferencesPage group1;
+    //IUserAppRoleAssignmentsCollectionPage myRoles;
+    string roles = "";
+    string groups = "";
+    List<string> myhexes = new List<string>();
+    //string myRunner = "";
+
+    List<string> locations = new List<string>();
+
+    List<string> allGrps = new List<string>();
+
+    public bool isCreator = false;
+
+    public bool BanC = false;
+
+    protected override async Task OnInitializedAsync()
+    {
+
+        try//Obtain user membership list of locations/groups
+        {
+            user = await GraphServiceClient.Me.Request().GetAsync();//Obtain user information
+            group1 = await GraphServiceClient.Me.MemberOf.Request().GetAsync();//Obtain user membership information
+
+            List<string> allLocs = new List<string>() { "All Occasional Staff", "HAN", "NOP", "All Custodians", "DNV", "HUS", "TAR", "PTE", "Human Resources", "MLD", "HHE", "GHS", "TEE", "BEC", "All Administrators", "ERS", "SAU", "SVE", "SUL", "BPD", "KDS", "All Elementary Students", "SRS", "All Emergency Staff", "HEP", "ERC", "Financial Services", "OSP", "BVC", "ICT", "All Secondary Students", "EMP", "OSD", "GBC", "BCC", "SPR", "SED", "PAI", "HOL", "PSD", "ALX", "All Office Managers", "SDS", "NOR", "HIL", "MAC", "RIP", "CDC", "All Non Staff", "Plant Services", "PRO", "WDC", "JDS", "KEP", "All Staff", "LUC", "EGR", "HPE", "KIN", "All Managers and Supervisors" };
+
+            do
+            {
+                foreach (var g in group1.CurrentPage)
+                {
+                    if (g.ToString()=="Microsoft.Graph.DirectoryRole")
+                    {
+                        DirectoryRole dr = (DirectoryRole)g;
+                        roles = dr.DisplayName;
+                    }
+                    else if (g.ToString()=="Microsoft.Graph.Group")
+                    {
+                        Group gr = (Group)g;
+                        if ((gr.SecurityEnabled ?? false) && gr.OnPremisesNetBiosName!=null)
+                        {
+                            if (gr.DisplayName.Contains("Azure ") && gr.DisplayName.Contains(" All Staff") || gr.DisplayName.Contains("Azure All") || gr.DisplayName == "Azure On Call Access" || gr.DisplayName == "Azure Plant Services Maintenance")
+                            {
+                                string l = gr.DisplayName.Replace("Azure ","").Replace(" All Staff", "");
+                                locations.Add(l);
+                            }
+                            groups = gr.DisplayName;
+                        }
+                        else if((gr.SecurityEnabled ?? false) && gr.DisplayName.Contains("StaffPortalBulletinCreator"))
+                        {
+                            isCreator = true;
+                        }
+                    }
+                }
+            } while (group1.NextPageRequest != null && (group1 = group1.NextPageRequest.GetAsync().Result).Count > 0);
+        }
+        catch (Exception ex)
+        {
+            ConsentHandler.HandleException(ex);
+        }
+
+        //GraphServiceClient graphClient = new GraphServiceClient( authProvider );
+        //var myRoles = await GraphServiceClient.Me.AppRoleAssignments.Request().GetAsync();
+
+    }
+
+    protected async Task<string> GetGroups(IList<DirectoryObject> myGroups)
+    {
+        string groups="";
+
+        try
+        {
+
+        }
+        catch (Exception)
+        {
+            groups = null;
+        }
+        return groups;
+    }
+
+    private bool showInfo = false;//Info modal not shown until user clicks on an info icon
+    string infoType = "";//The component the user wants info on
+
+    public void toggleInfo(string type)//Toggle the display of the info modal
+    {
+        showInfo = !showInfo;
+        infoType = type;
+    }
+
+    BannerComp? regBan;
+    BannerComp? emergBan;
+
+    public void toggleBanC()
+    {
+        BanC = !BanC;
+        if (!BanC)
+        {
+            if (regBan != null) { regBan.RefreshMe(); }
+            if (emergBan != null) { emergBan.RefreshMe(); }
+            NavigationManager.NavigateTo("/BW_Portal", true);
+        }
+    }
+}

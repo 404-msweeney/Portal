@@ -1,0 +1,66 @@
+.navbar-toggler {
+    
+}
+
+
+.navbar-brand {
+    font-size: 1.1rem;
+}
+
+.oi {
+    width: 2rem;
+    font-size: 1.1rem;
+    vertical-align: text-top;
+    top: -2px;
+}
+
+.nav-item {
+    font-size: 0.95rem;
+    color: #34495e;
+    margin-top: auto;
+    margin-bottom: auto;
+}
+
+.nav-item ::deep a {
+    color: black;
+    border-radius: 4px;
+    height: 3rem;
+    display: flex;
+    align-items: center;
+    line-height: 3rem;
+}
+
+.nav-item ::deep a.active {
+    color: black;
+}
+
+.nav-item ::deep a:hover {
+    background-color: rgba(7,107,179,0.7);
+    color: white;
+}
+
+@media (max-width: 1000px) {
+    #NavMenName{
+        display:none;
+    }
+    .navbar-toggler {
+        display: inline-block;
+    }
+    .navbar-expand-sm {
+        flex-wrap: wrap;
+    }
+    .navbar-expand-sm .navbar-nav {
+        flex-direction: column;
+    }
+}
+
+@media (min-width: 1001px) {
+    .navbar-toggler {
+        display: none;
+    }
+
+    .collapse {
+        /* Never collapse the sidebar for wide screens */
+        display: block;
+    }
+}

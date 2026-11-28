@@ -1,0 +1,6 @@
+﻿/* Summary: Styles bulletin card headers with a fixed height and green background. */
+/* Referenced by: BullScrollComp.razor through CSS isolation. */
+.card-header {
+    height: 24px;
+    background-color: #3FBD6B;
+}

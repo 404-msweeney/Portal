@@ -1,0 +1,501 @@
+﻿@using Microsoft.AspNetCore.Builder
+@using BW_Web_Portal.Data.Models
+@inject BW_Web_Portal.Data.AccessService.SQLService sqlSer
+@inject IJSRuntime JsRuntime;
+
+@* Summary: Displays active newsletters grouped by section, with archive controls, creation/editing actions, and attachment or link previews. *@
+@* Referenced by: AuthenticatedPortal.razor (inside a disabled conditional). *@
+
+@if (finishedInit)
+{
+    <div id="BB" style="background-color: #F5F8FC; border: 4px solid #117ABB; border-radius:20px;">
+        <div>
+            <nav class="navbar navbar-light px-3" style="background-color:#117ABB; color:white; border-top-left-radius: 10px; border-top-right-radius: 10px;">
+
+                <h4>
+                    Newsletters
+                </h4>
+            </nav>
+        </div>
+
+        @if (showModal)
+        {
+            //Popup for newsletter
+            <NewsPop NL=@myNews OnClose=@closeLetter></NewsPop>
+        }
+
+        <div data-offset="50" class="scrollspy-example" tabindex="0">
+            @foreach(var sec in allSections)
+            {
+                var myLetters = activeLetters.Where(L => L.NSID == sec.SectionID).ToList();
+                myLetters.Reverse();
+                if(sec.SectionStatus == "Active")
+                {
+                    string secHeight;
+                    if (!showA.Contains(sec.SectionID))
+                    {
+                        secHeight = "215px";
+                    }
+                    else
+                    {
+                        secHeight = "440px";
+                    }
+                    <div id="scrollspyHeading1" >
+                        <h5 style="background-color:#117ABB;color:white;padding-top:30px;padding-left:8px;" class="BullHeader py-2">
+                            @sec.SectionName
+                            <AuthorizeView Roles="@sec.SectionRoles" Context="AuthSec">
+                                @if (true)
+                                {
+                                    <a class="bi bi-plus-circle" style="cursor: pointer; font-weight:bold; color:white; margin-right:5px;" @onclick='() => showCreatorModal(sec.SectionID)'></a>
+                                }
+                                @if (false)
+                                {
+                                    <a class="bi bi-pencil" style="cursor: pointer; font-weight:bold; color:white;" @onclick='() => showEditModal(sec)'></a>
+                                }
+                            </AuthorizeView>
+
+                            @if (myLetters != null && myLetters.Count > 3)
+                            {
+                                @if (!showA.Contains(sec.SectionID))
+                                {
+                                    <a class="bi bi-journal-bookmark" style="cursor: pointer; font-weight:bold; color:white; margin-right:5px;" title="Archive" @onclick='() => showArchive(sec)' />
+                                }
+                                else
+                                {
+                                    <a class="bi bi-book-fill" style="cursor: pointer; font-weight:bold; color:white; margin-right:5px;" title="Archive" @onclick='() => showArchive(sec)' />
+                                }
+                            }
+                        </h5>
+                        <div class="container" style="height: @secHeight;overflow-y: auto;">
+                            <div id="myMasonry" class="grid grid1" style="display: flex; flex-wrap: wrap;">
+                                @if (myLetters != null && myLetters.Count > 0)
+                                {
+                                    //Display Newsletters targeted to the section
+                                    int displayX = 3;
+                                    foreach (var letter in myLetters)
+                                    {
+                                        List <NewsA> tempA = allAttachments.Where(a => a.NLID == letter.NewsID).ToList();
+                                        NewsA myFile = (tempA is null || tempA.Count == 0 || tempA[0].FileType.Contains("officedocument")) ? null : tempA[0];
+                                        bool fCheck = (myFile != null);
+                                        if (!showA.Contains(sec.SectionID))
+                                        {
+                                            if (displayX == 0)
+                                            {
+                                                break;
+                                            }
+                                            else
+                                            {
+                                                displayX--;
+                                            }
+                                        }
+                                        
+                                        <div class="grid-item gridItm1">
+                                            <div class="card" style="margin:2px; background-color: transparent; border: 0px;">
+                                                @if (false)
+                                                {
+                                                    <div class="card-header" style="height: 25px; background-color:skyblue">
+                                                        @{
+                                                            int myCount = LetterACount(letter.NewsID);
+                                                            if (myCount > 0)
+                                                            {
+                                                                <i class="bi bi-paperclip" style="position: absolute; top: 2px; right: 35px; color: black;" />
+                                                                <!--<i style="position: absolute; top: 2px; right: 30px; color: dimgrey; font-style: normal; font-size: 0.65rem; cursor: default; border-radius: 50%; border: 1px solid dimgrey; width: 0.8rem; height: 0.8rem; text-align: center; line-height: 100%;">@myCount</i>-->
+                                                            }
+                                                        }
+                                                        <i class="bi bi-arrows-fullscreen" style="position: absolute; top: 2px; right: 2px; color: black;" @onclick='(() => LetterFull(letter))' />
+                                                    </div>
+
+                                                    <div class="card-body" style="position: relative; padding-top: 0px;">
+
+                                                        <h5 class="card-title">@letter.NewsSubject</h5>
+
+                                                        @if (@letter.NewsBody.Length >= 150)
+                                                        {
+                                                            <p class="card-text">@letter.NewsBody.Substring(0, 150)...</p>
+                                                        }
+                                                        else
+                                                        {
+                                                            <p class="card-text">@letter.NewsBody</p>
+                                                        }
+
+                                                    </div>
+                                                }
+
+
+                                                @if (tempA != null && tempA.Count > 0)//NL has file attachment
+                                                {
+                                                    <div class="card-body" title="@letter.NewsSubject">
+
+                                                        @if (!fCheck && sec.SectionImg != null)
+                                                        {
+                                                            string img64 = Convert.ToBase64String(sec.SectionImg);
+                                                            <div style="height: 140px; width: 140px; margin: auto;">
+                                                                <img src="data:image/gif;base64,@img64" style="width:100%; height:100%; border-radius:5px; padding-top: 10px;" />
+                                                            </div>
+                                                            <div @onclick='(() => myDownloader(tempA[0].FileContent, tempA[0].FileName, tempA[0].FileType))' title="@letter.NewsSubject" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; cursor: pointer; background: transparent;" />
+                                                        }
+                                                        @if (fCheck)
+                                                        {
+                                                            if (myFile.FileType == "application/pdf")
+                                                            {
+                                                                <div style="height: 140px; width: 100%; margin: auto; overflow: hidden;">
+                                                                    <embed type="@(myFile.FileType)" src="data:@(myFile.FileType);base64,@Convert.ToBase64String(myFile.FileContent)" style="max-width:100%; max-height:100%; border-radius: 30px 30px 5px 5px; object-fit: contain;" scrolling="no" scale="tofit" />
+                                                                </div>
+                                                                <!-- The transparent click layer -->
+                                                                <div @onclick='(() => HandlePdfClick(myFile.FileContent))' title="@letter.NewsSubject" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; cursor: pointer; background: transparent;" />
+                                                            }
+                                                            else
+                                                            {
+                                                                string img64 = Convert.ToBase64String(sec.SectionImg);
+                                                                <div style="height: 140px; width: 140px; margin: auto;">
+                                                                    <img src="data:image/gif;base64,@img64" style="width:100%; height:100%; border-radius:5px; padding-top: 10px;" />
+                                                                </div>
+
+                                                                <!-- <div style="height: 140px; width: 140px; margin: auto;">
+                                                                    <embed type="@(myFile.FileType)" src="data:@(myFile.FileType);base64,@Convert.ToBase64String(myFile.FileContent)" style="max-width:100%; max-height:100%; border-radius:5px; padding-top: 10px;" scrolling="no" scale="tofit" />
+                                                                </div> -->
+                                                                <!-- The transparent click layer @onclick='(() => myDownloader(myFile.FileContent, myFile.FileName, myFile.FileType))'-->
+                                                                <div @onclick='(() => myDownloader(myFile.FileContent, myFile.FileName, myFile.FileType))' title="@letter.NewsSubject" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; cursor: pointer; background: transparent;" />
+                                                            }
+                                                            <style>
+                                                                embed > html > body {
+                                                                    overflow: hidden;
+                                                                }
+                                                            </style>
+
+                                                        }
+
+                                                        <div>
+                                                            @sec.SectionName:
+                                                        </div>
+                                                        <div>
+                                                            @letter.NewsCreation.ToShortDateString()
+                                                        </div>
+
+                                                    </div>
+                                                }
+                                                else if (!string.IsNullOrEmpty(letter.NewsBody))//NL has message
+                                                {
+                                                    <div class="card-body" @onclick='(() => LetterFull(letter))' title="@letter.NewsSubject">
+
+                                                        @if (sec.SectionImg != null)
+                                                        {
+                                                            string img64 = Convert.ToBase64String(sec.SectionImg);
+                                                            <div style="height: 140px; width: 140px; margin: auto;">
+                                                                <img src="data:image/gif;base64,@img64" style="width:100%; height:100%; border-radius:5px; padding-top: 10px;" />
+                                                            </div>
+                                                        }
+
+                                                        <div>
+                                                            @sec.SectionName:
+                                                        </div>
+                                                        <div>
+                                                            @letter.NewsCreation.ToShortDateString()
+                                                        </div>
+
+                                                    </div>
+                                                }
+                                                else if (!string.IsNullOrEmpty(letter.NewsURL))//NL has link
+                                                {
+                                                    <a href="@letter.NewsURL" target="_blank" title="@letter.NewsSubject">
+                                                        <div class="card-body">
+
+                                                            <div style="height: 140px; width: 100%;">
+                                                                <LinkPreview Url="@letter.NewsURL"/>
+                                                            </div>
+
+                                                            <div>
+                                                                @sec.SectionName:
+                                                            </div>
+                                                            <div>
+                                                                @letter.NewsCreation.ToShortDateString()
+                                                            </div>
+
+                                                        </div>
+                                                    </a>
+                                                }
+
+                                                <style>
+                                                    .card-body {
+                                                        position: relative;
+                                                        padding: 0px;
+                                                        height: 200px;
+                                                        width: 100%;
+                                                        cursor: pointer;
+                                                        border-radius: 30px;
+                                                        text-align: center;
+                                                        vertical-align: middle;
+                                                        border: 2px outset white;
+                                                        background-color: lightgrey;
+                                                    }
+
+                                                </style>
+
+                                            </div>
+                                        </div>
+                                    }
+                                }
+                                else
+                                {
+                                    <div style="height: 50px;">No Newsletters targeted to section </div>
+                                }
+
+                                <div class="grid-sizer"></div>
+
+                                <style media="screen and (max-width:600px)">
+                                    .grid-sizer,
+                                    .grid-item {
+                                        width: 100%;
+                                    }
+
+                                    .scrollspy-example {
+                                        height: 565px;
+                                        overflow-y: scroll;
+                                    }
+                                </style>
+                                <style media="screen and (min-width:601px)">
+                                    .grid-sizer,
+                                    .grid-item {
+                                        width: 33%;
+                                    }
+
+                                    .scrollspy-example {
+                                        height: 565px;
+                                    }
+
+                                        .scrollspy-example:not(:hover) {
+                                            overflow-y: hidden;
+                                            padding-right: 0px;
+                                        }
+
+                                        .scrollspy-example:hover {
+                                            overflow-y: scroll;
+                                            padding-right: 0px;
+                                        }
+                                </style>
+                            </div>
+                        </div>
+                    </div>
+                }
+            }
+        </div>
+    </div>
+
+    @if (showCreator)
+    {
+        //<BulletinCreator BCType="@Typebc" UsrID="@userId" PLocations="@UsrL" PJTitle="@UsrR" OnClose="(() => showCreatorModal(Typebc))"></BulletinCreator>
+        <NewsLCreator mySectionID="@mySection" UsrID="@userId" OnClose="(() => showCreatorModal(mySection))"></NewsLCreator>
+    }
+
+    @if (showDelete)
+    {
+        //<BulletinDel BCType="@Typebc" UsrID="@userId" OnClose="(() => showDeleteModal(Typebc))"></BulletinDel>
+        //showEditModal
+        <NewsEdit UsrID="@userId" NewsSection="@myS" OnClose="(() => showEditModal(myS))"></NewsEdit>
+    }
+
+    <style>
+        .nav-pills .nav-link {
+            color: white;
+        }
+
+            .nav-pills .nav-link.active {
+                color: #117ABB;
+                background-color: white;
+            }
+
+        ::-webkit-scrollbar {
+            background: transparent;
+            width: 20px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        ::-webkit-scrollbar-button {
+            display: none;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #117ABB;
+            border-radius: 5px;
+        }
+    </style>
+
+    <style media="screen and (max-width:999px)">
+        #BB {
+            max-width: 800px;
+            width: 100%;
+        }
+    </style>
+    <style media="screen and (min-width:1000px)">
+        #BB {
+            width: 800px;
+        }
+    </style>
+}
+
+@functions {
+    protected async override Task OnAfterRenderAsync(bool firstRender)//initialize scrollspy component and masonry layout for bulletins
+    {
+        //if(firstRender){
+        //await JsRuntime.InvokeAsync<object>("initializeMasonry");
+        //firstRender = false;
+        //}
+    }
+}
+
+@code {
+    [Parameter]
+    public string userId { get; set; }
+
+    bool ShowOut = false;
+
+    bool finishedInit = false;
+
+    int mySection;
+    NewsL myNews = new NewsL();
+    NewsS myS = new NewsS();
+
+    public bool showModal = false;
+
+    public bool showCreator = false;
+    public bool showDelete = false;
+
+    List<NewsS> allSections = new List<NewsS>();
+    List<NewsL> activeLetters = new List<NewsL>();
+    List<NewsA> allAttachments = new List<NewsA>();
+    List<NewsA> myLetAttachments = new List<NewsA>();
+
+    List<int> showA = new List<int>();
+
+
+
+    protected override async Task OnInitializedAsync()
+    {
+        allSections = (await sqlSer.GetNewsSec()).ToList();
+        activeLetters = (await sqlSer.GetNewsL()).Where(a => a.NewsStatus == "Active").ToList();
+        //activeLetters = activeLetters.OrderByDescending(NL => NL.NewsCreation).ToList();
+        //allAttachments = (await sqlSer.GetLetA()).Where(a => activeLetters.Any(b => b.NewsID == a.NLID)).ToList();
+        allAttachments = (await sqlSer.GetLetA()).ToList();
+
+        foreach (var letter in activeLetters)
+        {
+            letter.NewsBody = string.IsNullOrEmpty(letter.NewsBody)? "" : letter.NewsBody.Replace("<br />", "\r\n").Replace("<br />", "\n");
+
+        }
+
+        finishedInit = true;
+    }
+
+    bool embedDoc;
+    public async void LetterFull(NewsL l)
+    {
+        //bulModal = b;
+        //recieve Newsletter
+
+        myNews = l;
+        showModal = true;
+    }
+
+    public async Task<NewsA> LetterAttachments(NewsL l)
+    {
+        embedDoc = false;
+        myLetAttachments = ((await sqlSer.GetMyLetA()).Where(a => a.NLID == l.NewsID)).ToList();
+
+        if (myLetAttachments != null && myLetAttachments.Count > 0 && !myLetAttachments[0].FileType.Contains("officedocument"))
+        {
+            return (myLetAttachments[0]);
+        }
+        //IBrowserFile myFile = new CustomBrowserFile(allAttachments[0].FileContent, allAttachments[0].FileName, allAttachments[0].FileType);
+        return null;
+    }
+
+    public void closeLetter()
+    {
+        showModal = false;
+    }
+
+    public void showCreatorModal(int mySec)
+    {
+        mySection = mySec;
+        showCreator = !showCreator;
+        if (!showCreator)
+        {
+            StateHasChanged();
+        }
+    }
+
+    public void showEditModal(NewsS mySec)
+    {
+        myS = mySec;
+        showDelete = !showDelete;
+        if (!showDelete)
+        {
+            StateHasChanged();
+        }
+    }
+
+    public int LetterACount(int LetID)
+    {
+        var myAttach = allAttachments.Where(A => A.NLID == LetID).ToList();
+        return myAttach.Count;
+    }
+
+    public void showArchive(NewsS mySec)
+    {
+        if (showA.Contains(mySec.SectionID))
+        {
+            showA.Remove(mySec.SectionID);
+        }
+        else
+        {
+            showA.Add(mySec.SectionID);
+        }
+    }
+
+    private async Task HandlePdfClick(byte[] myF)
+    {
+        // Replace this with your actual method of retrieving the byte array
+        byte[] pdfBytes = myF;
+
+        if (pdfBytes != null && pdfBytes.Length > 0)
+        {
+            // Convert C# byte array into a Javascript-readable Base64 format
+            string base64String = Convert.ToBase64String(pdfBytes);
+
+            // Pass the string to our custom JS helper
+            await JsRuntime.InvokeAsync<object>("openPdfFromBytes", base64String);
+        }
+    }
+
+    async Task myDownloader(byte[] bin, string name, string MIME)
+    {
+        await JsRuntime.InvokeVoidAsync("download_binary", bin, name, MIME);
+    }
+
+    public class CustomBrowserFile : IBrowserFile
+    {
+        private readonly byte[] _fileBytes;
+
+        public string Name { get; }
+        public string ContentType { get; }
+        public long Size => _fileBytes.Length;
+        public DateTimeOffset LastModified { get; } = DateTimeOffset.Now;
+
+        public CustomBrowserFile(byte[] fileBytes, string fileName, string contentType)
+        {
+            _fileBytes = fileBytes;
+            Name = fileName;
+            ContentType = contentType;
+        }
+
+        public Stream OpenReadStream(long maxAllowedSize = 512000, CancellationToken cancellationToken = default)
+        {
+            // Return a read-only stream of the bytes
+            return new MemoryStream(_fileBytes, writable: false);
+        }
+    }
+
+}

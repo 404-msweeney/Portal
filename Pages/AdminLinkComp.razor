@@ -1,0 +1,296 @@
+﻿@using Microsoft.AspNetCore.Builder
+@using BW_Web_Portal.Data.Models
+@using System.ComponentModel.DataAnnotations
+@using System
+@using System.Net
+@using static Pages.MultiSelect
+@inject BW_Web_Portal.Data.AccessService.SQLService sqlSer
+@inject IJSRuntime JsRuntime;
+
+@* Summary: Provides an administrator modal for creating default application links with images and role or location targeting. *@
+@* Referenced by: AdminPage.razor. *@
+
+<div class="modal fade show" style="display:block; background-color: rgba(10,10,10,.8);" aria-modal="true" role="dialog" @onclick="outsideClick">
+   <div class="modal-dialog">
+      <div class="modal-content" @onmouseover="MouseIn" @onmouseout="MouseOut">
+         <div class="modal-header" style="background-image: linear-gradient(#017ABD, #0D58A5); color:white;">
+            <h4 class="modal-title">Default Application Link</h4>
+            <button type="button" class="close"
+               @onclick="@Cancel">&times;</button>
+         </div>
+         <div class="modal-body">
+            <EditForm Model="@urlmodel" OnValidSubmit="@OnSubmit">
+                <DataAnnotationsValidator />
+
+                
+                <label for="myurl">URL: </label><InputText id="myurl" @bind-Value="@urlmodel.Url" style="width:80%;"/>
+                <ValidationMessage For="@(() => urlmodel.Url)" />
+                <br/>
+                
+                <label for="mytitle">Title: </label><InputText id="mytitle" @bind-Value="@urlmodel.LinkTitle" style="width:80%;"/>
+                <ValidationMessage For="@(() => urlmodel.LinkTitle)" />
+
+                <br/>
+                <br/>
+                Image: <InputFile accept="image/*" OnChange="LoadFiles"/>
+                <br /><br />
+                @if (imgPre != null)
+                {
+                    string img64 = Convert.ToBase64String(imgPre);
+                    <img src="data:image/gif;base64,@img64" style="width:100px; height:100px; border-radius:5px;"/>
+                    <br/>
+                    <br/>
+                }
+                
+                @if(StfJtList!=null){
+                    <p>Targeted Job Title</p>
+                    <MultiSelect Displayed=@StfJtList AllMsg="All Staff" OnSelect=@updateSelected></MultiSelect>
+                }
+
+                @if(TableLocs!=null){
+                    <br/>
+                    <p>Targeted Location/Group</p>
+                    <MultiSelect Displayed=@allLocs AllMsg="All Locations" OnSelect=@updateSelLocs></MultiSelect>
+                }
+                <br/>
+                <br/>
+
+                <button type="submit">Create Default Link</button>
+            </EditForm>
+         </div>
+      </div>
+   </div>
+</div>
+
+
+@code {
+
+    public List<JobTitleModel> JTList { get; set; }
+    public List<string> Selected { get; set; }//Selected options from StfJtList
+    bool allJ = false;
+    bool allL = false;
+
+    public List<string> StfJtList { get; set; }
+
+
+    public byte[] imgPre;
+    public UrlModel urlmodel;
+
+
+
+    public List<AppTableModel> ATables;
+
+    public bool AllChecked = false;
+
+    public List<string> allLocs = new List<string>() { "All Administrators", "All Custodians", "All Emergency Staff", "All Managers and Supervisors", "All Occasional Staff", "All Office Managers", "ALX", "BCC", "BEC", "BPD", "BVC", "CDC", "DNV", "EGR", "EMP", "ERC", "ERS", "Financial Services", "GBC", "GHS", "HAN", "HEP", "HHE", "HIL", "HOL", "HPE", "Human Resources", "HUS", "ICT", "JDS", "KDS", "KEP", "KIN", "LUC", "MAC", "MLD", "NOP", "NOR", "On Call Access", "OSD", "OSP", "PAI", "Plant Services", "Plant Services Maintenance", "PRO", "PSD", "PTE", "RIP", "SAU", "SDS", "SED", "SPR", "SRS", "SUL", "SVE", "TAR", "TEE", "WDC" };
+    public List<string> TableLocs { get; set; }
+    public List<string> SelLocs { get; set; }//Selected options from allLocs
+
+    public AdminLinkComp()
+    {
+        JTList = new List<JobTitleModel>();
+    }
+
+    public class UrlModel
+    {
+        [NotNullOrWhiteSpaceValidator (ErrorMessage = "URL cannot be empty or white space.")]
+        [Url]
+        public string Url { get; set; }
+
+        [NotNullOrWhiteSpaceValidator (ErrorMessage = "Title cannot be empty or white space.")]
+        public string LinkTitle { get; set; }
+    }
+
+    public class NotNullOrWhiteSpaceValidatorAttribute : ValidationAttribute
+    {
+        public string msg = "";
+        public NotNullOrWhiteSpaceValidatorAttribute() : base("Invalid Field") { }
+        public NotNullOrWhiteSpaceValidatorAttribute(string Message) : base(Message) { msg = Message; }
+
+        public override bool IsValid(object value)
+        {
+            if (value == null) return false;
+
+            if (string.IsNullOrWhiteSpace(value.ToString())) return false;
+
+            return true;        
+        }
+
+        protected override ValidationResult IsValid(Object value, ValidationContext validationContext)
+        {
+            if (IsValid(value)) return ValidationResult.Success;
+            return new ValidationResult(ErrorMessage, new[] { validationContext.MemberName });
+        }
+    }
+
+    public class UrlValidAttribute : ValidationAttribute
+    {
+        public override bool IsValid(object value)
+        {
+            string url = (string)value;
+            if (string.IsNullOrEmpty(url))
+                return true;
+
+            HttpWebResponse res;
+            try
+            {
+                Uri uri = new Uri(url, UriKind.Absolute);
+                HttpWebRequest req = (HttpWebRequest)WebRequest.Create(uri);
+                res = (HttpWebResponse)req.GetResponse();
+            }
+            catch
+            {
+                return false;
+            }
+
+            switch (res.StatusCode)
+            {
+                case HttpStatusCode.OK:
+                case HttpStatusCode.Redirect:
+                case HttpStatusCode.RedirectKeepVerb:
+                case HttpStatusCode.RedirectMethod:
+                    return true;
+            }
+
+            return false;
+        }
+    }
+
+
+    protected override async Task OnInitializedAsync(){
+        urlmodel = new UrlModel();
+        JTList = (await sqlSer.GetJobs()).ToList();
+        TableLocs = (await sqlSer.AllTableLocs()).ToList();
+        StfJtList = new List<string>();
+        SelLocs = new List<string>();
+        foreach(var jt in JTList)
+        {
+            StfJtList.Add(jt.JTName);
+        }
+        Selected = new List<string>();
+        /*string? myR = "a";
+        string? myL = null;
+        myCheckCreate(myR, myL);*/
+    }
+
+    IReadOnlyList<IBrowserFile> selectedFiles;
+
+    private async void LoadFiles(InputFileChangeEventArgs e)
+    {
+        selectedFiles = e.GetMultipleFiles();
+
+        MemoryStream ms = new MemoryStream();
+        await selectedFiles[0].OpenReadStream(80000000).CopyToAsync(ms);
+        imgPre = ms.ToArray();
+    }
+
+    private async void OnSubmit()
+    {
+        AppTableModel ALinkT = new AppTableModel();
+        string? role = "";
+        string? loc = "";
+        if (allJ || Selected.Count == 0)
+        {
+            role = null;
+            if (allL || SelLocs.Count == 0)//Roles is "All" and Locations is "All"
+            {
+                loc = null;
+                ALinkT = (await myCheckCreate(role, loc));
+                sqlSer.AddAppLink(ALinkT.ATID, urlmodel.LinkTitle, urlmodel.Url, 0, "", imgPre);
+            }
+            else//Roles is "All" and Locations is not "All"
+            {
+                foreach(string l in SelLocs)
+                {
+                    loc = l;
+                    ALinkT = (await myCheckCreate(role, loc));
+                    sqlSer.AddAppLink(ALinkT.ATID, urlmodel.LinkTitle, urlmodel.Url, 0, "", imgPre);
+                }
+            }
+        }
+        else
+        {
+            foreach(string r in Selected)
+            {
+                role = r;
+                if (allL || SelLocs.Count == 0)//Roles is not "All" but Locations is "All"
+                {
+                    loc = null;
+                    ALinkT = (await myCheckCreate(role, loc));
+                    sqlSer.AddAppLink(ALinkT.ATID, urlmodel.LinkTitle, urlmodel.Url, 0, "", imgPre);
+                }
+                else//Roles is not "All" and Locations is not "All"
+                {
+                    foreach(string l in SelLocs)
+                    {
+                        loc = l;
+                        ALinkT = (await myCheckCreate(role, loc));
+                        sqlSer.AddAppLink(ALinkT.ATID, urlmodel.LinkTitle, urlmodel.Url, 0, "", imgPre);
+                    }
+                }
+            }
+        }
+        if (allL || SelLocs.Count == 0)
+        {
+            loc = null;
+        }
+        //ATables = (await sqlSer.GetDefRoleTables("Staff",null,null,null)).ToList();
+        if (ATables.Count == 0)//No results from query
+        {
+            //Create the table entry
+        }
+    }
+
+
+    public int TID { get; set; }//Parent Table ID
+
+    [Parameter] public EventCallback<bool> OnClose { get; set; }
+
+    bool isInside = false;
+    private Task Cancel()//Close the modal
+    {
+        return OnClose.InvokeAsync();
+    }
+
+    void MouseIn()//Mouse is inside the Modal content
+    {
+        isInside = true;
+    }
+    void MouseOut()//Mouse is outside the Modal content
+    {
+        isInside= false;
+    }
+    void outsideClick()//Close the modal if click outside the content.
+    {
+        if (!isInside)
+        {
+            Cancel();
+        }
+    }
+
+    public void updateSelected(MultiSelect.ECA eca)
+    {
+        Selected = eca.mysel;
+        allJ = eca.AllSel;
+    }
+
+    public void updateSelLocs(MultiSelect.ECA eca)
+    {
+        SelLocs = eca.mysel;
+        allL = eca.AllSel;
+    }
+
+    public async Task<AppTableModel> myCheckCreate(string? r, string? l)
+    {
+        ATables = (await sqlSer.GetCheckTables("Staff",r,l,null)).ToList();
+        if (ATables.Count > 0)
+        {
+            return ATables[0];
+        }
+        else
+        {
+            return null;
+        }
+    }
+
+}

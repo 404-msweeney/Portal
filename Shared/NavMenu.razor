@@ -1,0 +1,428 @@
+@using Microsoft.Identity.Web
+@using Microsoft.Graph
+@inject Microsoft.Graph.GraphServiceClient GraphServiceClient
+@inject MicrosoftIdentityConsentAndConditionalAccessHandler ConsentHandler
+@inject NavigationManager NavigationManager
+@inject BW_Web_Portal.Data.AccessService.SQLServiceSER SERSqlSer
+
+<nav class="navbar navbar-expand-sm navbar-toggleable-sm bg-white border-bottom box-shadow mb-2 p-0 mt-0" style="border-radius:10px;">
+    <div class="container" style="justify-content: center;">
+        <button class="navbar-toggler" type="button" style="font-size: 2rem;" @onclick="ToggleNavMenu">
+            <span class="bi-list"></span>
+        </button>
+
+        <style>
+            .navbar-toggler:focus,
+            .navbar-toggler:active,
+            .navbar-toggler-icon:focus {
+                outline: none;
+                box-shadow: none;
+            }
+        </style>
+
+        @if (@user != null)
+        {
+            <div class="@NavMenuCssClass"  @onclick="ToggleNavMenu">
+                <ul class="navbar-nav flex-grow-1">
+                    <li id="NavMenName" class="mx-2 align-middle" style="margin-top: auto; margin-bottom: auto;">
+                        <div class="px-2 py-1" style="border-top:solid rgba(7,105,177,0.4);border-bottom:solid rgba(7,105,177,0.4);background-color:rgba(7,105,177,0.05); border-radius:5px;">
+                            <h4 style="color:#212529;margin-bottom:0px;">Hello @(user?.DisplayName.Split(' ')[0])!</h4>
+                        </div>
+                    </li>
+                    @if (user.JobTitle == null)
+                    {
+                        <li class="nav-item">
+                            <NavLink id="emLin" class="nav-link" href="https://outlook.office.com/mail/" target=_blank>
+                                <span class="bi bi-envelope" aria-hidden="true" style="font-size: 1.25rem;"></span><div id="emLab" style="line-height: 1rem; font-size: 1rem;">My Email</div>
+                            </NavLink>
+                        </li>
+                        <li class="nav-item">
+                            <NavLink id="calLin" class="nav-link" href="https://outlook.office365.com/calendar/view/day" target=_blank>
+                                <span class="bi bi-calendar3" aria-hidden="true" style="font-size: 1.25rem;"></span><div id="calLab" style="line-height: 1rem; font-size: 1rem;">My Calendar</div>
+                            </NavLink>
+                        </li>
+                        <div id="vertL" style="border-left: 2px solid black; height: 56px; margin-right: 10px; margin-left: 10px;"></div>
+                    }
+                    @if (@user.JobTitle!=null && !@user.JobTitle.Contains("Emergency"))
+                    {
+                        <li class="nav-item">
+                            <NavLink id="emLin" class="nav-link" href="https://outlook.office.com/mail/" target=_blank>
+                                <span class="bi bi-envelope" aria-hidden="true" style="font-size: 1.25rem;"></span><div id="emLab" style="line-height: 1rem; font-size: 1rem;">My Email</div>
+                            </NavLink>
+                        </li>
+                        <li class="nav-item">
+                            <NavLink id="calLin" class="nav-link" href="https://outlook.office365.com/calendar/view/day" target=_blank>
+                                <span class="bi bi-calendar3" aria-hidden="true" style="font-size: 1.25rem;"></span><div id="calLab" style="line-height: 1rem; font-size: 1rem;">My Calendar</div>
+                            </NavLink>
+                        </li>
+                        <div id="vertL" style="border-left: 2px solid black; height: 56px; margin-right: 10px; margin-left: 10px;"></div>
+                        <li class="nav-item" style="display:none;">
+                            <NavLink class="nav-link" href="showprofile">
+                                <span class="oi oi-list-rich" aria-hidden="true"></span> Show profile
+                            </NavLink>
+                        </li>
+                    }
+                    <style media="screen and (max-width:999px)">
+                        #vertL{
+                            display:none;
+                        }
+                        #emLab{
+                            display:block;
+                            margin-left:0.5rem;
+                        }
+                        #calLab{
+                            display:block;
+                            margin-left:0.5rem;
+                        }
+                    </style>
+                    <style media="screen and (min-width:1000px)">
+                        #vertL{
+                            display:block;
+                        }
+                        #emLab{
+                            display:none;
+                        }
+                        #calLab{
+                            display:none;
+                        }
+                        #emLin{
+                            padding:0.25rem;
+                        }
+                        #calLin{
+                            padding:0.25rem;
+                        }
+                    </style>
+                    <style>
+                        .myNavLink{
+                            line-height: 1rem;
+                            font-size: 1rem;
+                        }
+                    </style>
+                    @if (@user.JobTitle!=null && !@user.JobTitle.Contains("Emergency"))
+                    {
+                        <li class="nav-item" style="display:none;">
+                            <NavLink class="nav-link" href="BW_Portal">
+                                <span class="bi bi-house" aria-hidden="true" style="margin-right: 0.5rem; font-size: 1.25rem;"></span> <div class="myNavLink">BW Portal</div>
+                            </NavLink>
+                        </li>
+                        <li class="nav-item">
+                            <NavLink class="nav-link" href="https://bwdsb7.sharepoint.com/SitePages/Home.aspx" target=_blank>
+                                <span class="bi bi-folder" aria-hidden="true" style="margin-right: 0.5rem; font-size: 1.25rem;"></span> <div class="myNavLink">BWDSB SharePoint</div>
+                            </NavLink>
+                        </li>
+                    }
+                    <li class="nav-item">
+                        <NavLink class="nav-link" href="https://www.bwdsb.on.ca/" target=_blank>
+                            <span class="bi bi-globe" aria-hidden="true" style="margin-right: 0.5rem; font-size: 1.25rem;"></span> <div class="myNavLink">BWDSB Website</div>
+                        </NavLink>
+                    </li>
+                    @if (@user.JobTitle != null && !@user.JobTitle.Contains("Emergency"))
+                    {
+                        <li class="nav-item" style="cursor:pointer;" @onclick:stopPropagation=true >
+                            <div class="header-sign">
+                                <div class="dropdown" >
+                                    <a id="toggleDropdown" class="nav-link dropdown-toggle" data-toggle="dropdown" aria-hashpopup="true" aria-expanded="false" >
+                                        <span class="bi bi-file-earmark-bar-graph" aria-hidden="true" style="margin-right: 0.5rem; font-size: 1.25rem;"></span> <div class="myNavLink" style="white-space: normal;">Reporting</div>
+                                    </a>
+                                    <div class="dropdown-menu" aria-labelledby="toggleDropdown">
+
+                                        <a class="dropdown-item nav-link" href="https://bwdsbonlineincidentreporting.oesc-cseo.ca/incident-reports" target=_blank>
+                                            <span class="bi bi-flag" aria-hidden="true" style="margin-right: 0.5rem; font-size: 1.25rem;"></span> <div class="myNavLink">Incident Reporting</div>
+                                        </a>
+                                        @if (user != null)
+                                        {
+                                            <AuthorizeView Roles="ICTEmployee" Context="ICTEmp">
+                                                <a class="dropdown-item nav-link" href="https://apps.powerapps.com/play/e/default-44a90918-5eb4-4d09-9609-ddf9ca11af42/a/f187bf58-a6e6-4fff-9a80-c9e1ec90e645?tenantId=44a90918-5eb4-4d09-9609-ddf9ca11af42&source=portal&hidenavbar=true" target=_blank>
+                                                    <span class="bi bi-bar-chart-fill" aria-hidden="true" style="margin-right: 0.5rem; font-size: 1.25rem;"></span> <div class="myNavLink">BI Report - ICT</div>
+                                                </a>
+                                            </AuthorizeView>
+                                            //@if (user.JobTitle == "Learning Services Program Administrator" || user.JobTitle == "Research Specialist" || user.JobTitle == "Student Information System Supervisor" || user.JobTitle == "Manager of ICT Services/CIO" || user.JobTitle == "Application Support Technician" || user.JobTitle == "Business Analyst" || (user.JobTitle.Contains("Superintendent") && user.JobTitle != "Superintendent of Business Services-Treasurer"))
+                                            //{
+                                                <AuthorizeView Roles="SuperReport" Context="Super">
+                                                    <a class="dropdown-item nav-link" href="https://apps.powerapps.com/play/e/default-44a90918-5eb4-4d09-9609-ddf9ca11af42/a/97decd12-c408-4732-99a5-e752f8749413?tenantId=44a90918-5eb4-4d09-9609-ddf9ca11af42&source=portal&hidenavbar=true" target=_blank>
+                                                        <span class="bi bi-bar-chart-fill" aria-hidden="true" style="margin-right: 0.5rem; font-size: 1.25rem;"></span> <div class="myNavLink">Power BI Reports</div>
+                                                    </a>
+                                                </AuthorizeView>
+                                            //}
+                                            //@if (user.JobTitle == "Software Application Trainer" || user.JobTitle.Contains("Office Professional") || user.JobTitle.Contains("Office Manager") || user.JobTitle.Contains("Principal") || user.JobTitle.Contains("Pathways Administrator"))
+                                            //{
+                                                <AuthorizeView Roles="OfficeReport" Context="Office">
+                                                    <a class="dropdown-item nav-link" href="https://apps.powerapps.com/play/e/default-44a90918-5eb4-4d09-9609-ddf9ca11af42/a/0e675012-4176-4444-9c2a-f372da5b62e9?tenantId=44a90918-5eb4-4d09-9609-ddf9ca11af42&source=portal&hidenavbar=true" target=_blank>
+                                                        <span class="bi bi-bar-chart-fill" aria-hidden="true" style="margin-right: 0.5rem; font-size: 1.25rem;"></span> <div class="myNavLink">Power BI Reports</div>
+                                                    </a>
+                                                </AuthorizeView>
+                                            //}
+                                            //@if (user.JobTitle == "Superintendent of Business Services-Treasurer")
+                                            //{
+                                                <AuthorizeView Roles="BusinessServicesTreasurer" Context="BST">
+                                                    <a class="dropdown-item nav-link" href="https://apps.powerapps.com/play/e/default-44a90918-5eb4-4d09-9609-ddf9ca11af42/a/35bfd2fd-9230-4fdd-b51b-5a6113c0b954?tenantId=44a90918-5eb4-4d09-9609-ddf9ca11af42&source=portal&hidenavbar=true" target=_blank>
+                                                        <span class="bi bi-bar-chart-fill" aria-hidden="true" style="margin-right: 0.5rem; font-size: 1.25rem;"></span> <div class="myNavLink">Finance BI Reports</div>
+                                                    </a>
+                                                </AuthorizeView>
+                                            //}
+                                            @if (false && (user != null && SNES.Contains(user.JobTitle) || user.JobTitle == "Programmer Specialist"))
+                                            {
+                                                <a class="dropdown-item nav-link" href="https://aspenreports.bwdsb.on.ca/Reports/report/Aspen%20Reports/Superintendent/Aspen%20School%20Summary%20Report" target=_blank>
+                                                    <span class="bi bi-bar-chart-fill" aria-hidden="true" style="margin-right: 0.5rem; font-size: 1.25rem;"></span> <div class="myNavLink">Aspen School Summary Report</div>
+                                                </a>
+                                            }
+                                            <AuthorizeView Roles="ClimateSurveyAdmin" Context="CSA">
+                                                <a class="dropdown-item nav-link" href="https://apps.powerapps.com/play/e/default-44a90918-5eb4-4d09-9609-ddf9ca11af42/a/d6c7b752-b361-491b-bff3-9c076989dcd1?tenantId=44a90918-5eb4-4d09-9609-ddf9ca11af42&hint=a0b92140-eaa9-45a7-b17d-20fbdc825f25&source=portal&hidenavbar=true" target=_blank>
+                                                    <span class="bi bi-bar-chart-fill" aria-hidden="true" style="margin-right: 0.5rem; font-size: 1.25rem;"></span> <div class="myNavLink">Climate Survey Results</div>
+                                                </a>
+                                            </AuthorizeView>
+
+                                        }
+                                        <a class="dropdown-item" href="/files/Functional Ability OSSTF -  ESP, PSSP, SEC T.pdf" download>
+                                            <span class="bi bi-filetype-pdf" aria-hidden="true" style="margin-right: 0.5rem; font-size: 1.25rem;"></span> <div class="myNavLink">Functional Ability OSSTF</div>
+                                        </a>
+                                        <a class="dropdown-item" href="/files/Functional Ability ETFO - CUPE - Non Union.pdf" download>
+                                            <span class="bi bi-filetype-pdf" aria-hidden="true" style="margin-right: 0.5rem; font-size: 1.25rem;"></span> <div class="myNavLink">Functional Ability ETFO</div>
+                                        </a>
+                                        <a class="dropdown-item" href="https://bwdsb7.sharepoint.com/:w:/r/Forms%20%20Templates/AF7850.dot?d=w7b89b1eca62c45f2a7624c5a3c4232b0&csf=1&web=1&e=iZjaWU" target=_blank>
+                                            <span class="bi bi-file-word" aria-hidden="true" style="margin-right: 0.5rem; font-size: 1.25rem;"></span>
+                                            <div class="myNavLink" style="white-space: pre-line;">Injury/Illness/
+                                                Incident Investigation Report</div>
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+                        </li>
+                    }
+
+                    <li class="nav-item" style="cursor:pointer;" @onclick:stopPropagation=true >
+                        <div class="header-sign">
+                            <div class="dropdown" >
+                                <a id="toggleDropdown" class="nav-link dropdown-toggle" data-toggle="dropdown" aria-hashpopup="true" aria-expanded="false">
+                                    <span class="bi bi-person-lines-fill" aria-hidden="true" style="margin-right: 0.5rem; font-size: 1.25rem;"></span> <div class="myNavLink" style="white-space: normal; width: 80px;">Employee Services</div>
+                                </a>
+                                <div class="dropdown-menu" aria-labelledby="toggleDropdown">
+
+                                    <a class="dropdown-item nav-link" href="https://bwdsb-hrp.edsemblicloud.com/Personal/Profile" target=_blank>
+                                        <span class="bi bi-postcard" aria-hidden="true" style="margin-right: 0.5rem; font-size: 1.25rem;"></span> <div class="myNavLink">Profile</div>
+                                    </a>
+
+                                    <a class="dropdown-item nav-link" href="https://bwdsb-hrp.edsemblicloud.com/Personal/PayStub" target=_blank>
+                                        <span class="bi bi-coin" aria-hidden="true" style="margin-right: 0.5rem; font-size: 1.25rem;"></span> <div class="myNavLink">Pay Stub</div>
+                                    </a>
+
+                                    <a class="dropdown-item nav-link" href="https://bwdsb-hrp.edsemblicloud.com/Personal/AbsenceProfile" target=_blank>
+                                        <span class="bi bi-calendar3" aria-hidden="true" style="margin-right: 0.5rem; font-size: 1.25rem;"></span> <div class="myNavLink">Absence</div>
+                                    </a>
+
+                                    @if (@user.JobTitle != null && !@user.JobTitle.Contains("Emergency") && !@user.JobTitle.Contains("Supply") && @user.JobTitle != "")
+                                    {
+                                        <a class="dropdown-item nav-link" onclick="@ToggleHRPEmpForm">
+                                            <span class="bi bi-geo-alt" aria-hidden="true" style="margin-right: 0.5rem; font-size: 1.25rem;"></span> <div class="myNavLink">Alt Location</div>
+                                        </a>
+                                    }
+
+                                    <a class="dropdown-item nav-link" href="https://bwdsb-hrp.edsemblicloud.com/Personal/T4AndT4A" target=_blank>
+                                        <span class="bi bi-receipt" aria-hidden="true" style="margin-right: 0.5rem; font-size: 1.25rem;"></span> <div class="myNavLink">T4</div>
+                                    </a>
+
+                                    <a class="dropdown-item nav-link" href="https://bwdsb-hrp.edsemblicloud.com/OffenceDeclaration/Entry" target=_blank>
+                                        <span class="bi bi-exclamation-circle" aria-hidden="true" style="margin-right: 0.5rem; font-size: 1.25rem;"></span> <div class="myNavLink">Offence Declaration</div>
+                                    </a>
+
+                                    <a class="dropdown-item nav-link" href="https://www.bwdsb.on.ca/about_us/policies_and_procedures" target=_blank>
+                                        <span class="bi bi-journal-bookmark" aria-hidden="true" style="margin-right: 0.5rem; font-size: 1.25rem;"></span> <div class="myNavLink">Policies and Procedures</div>
+                                    </a>
+
+                                    <a class="dropdown-item nav-link" href="https://bluewater.sfe.powerschool.com/" target=_blank>
+                                        <span class="bi bi-search" aria-hidden="true" style="margin-right: 0.5rem; font-size: 1.25rem;"></span> <div class="myNavLink">SmartFind Express</div>
+                                    </a>
+
+                                    @if (union.StartsWith("ABA"))
+                                    {
+                                        <a class="dropdown-item nav-link" href="https://bwdsb7.sharepoint.com/:f:/r/hrallstaff/Employee%20Relations/Association%20of%20Bluewater%20Administrators%20(ABA)/SmartFind%20Resources?d=wcf276f0a4fc44e4985b64fe91c8afcb7&csf=1&web=1&e=tqbVOg" target=_blank>
+                                            <span class="bi bi-folder" aria-hidden="true" style="margin-right: 0.5rem; font-size: 1.25rem;"></span> <div class="myNavLink">SmartFind Resources</div>
+                                        </a>
+                                    }
+                                    else if (union.StartsWith("NON-UNION"))
+                                    {
+                                        <a class="dropdown-item nav-link" href="https://bwdsb7.sharepoint.com/:f:/r/hrallstaff/Employee%20Relations/Non-Union/SmartFind%20Resources?d=wf6315f4fb3994d108c59b00c2eaa7852&csf=1&web=1&e=umN42o" target=_blank>
+                                            <span class="bi bi-folder" aria-hidden="true" style="margin-right: 0.5rem; font-size: 1.25rem;"></span> <div class="myNavLink">SmartFind Resources</div>
+                                        </a>
+                                    }
+                                    else if (union.StartsWith("PSSP"))
+                                    {
+                                        <a class="dropdown-item nav-link" href="https://bwdsb7.sharepoint.com/:f:/r/hrallstaff/Employee%20Relations/OSSTF-PSSP/SmartFind%20Resources?d=w4bbe1aa0933147ba876fd53672235e1e&csf=1&web=1&e=OocdNu" target=_blank>
+                                            <span class="bi bi-folder" aria-hidden="true" style="margin-right: 0.5rem; font-size: 1.25rem;"></span> <div class="myNavLink">SmartFind Resources</div>
+                                        </a>
+                                    }
+                                    else if (union.StartsWith("OPT"))
+                                    {
+                                        <a class="dropdown-item nav-link" href="https://bwdsb7.sharepoint.com/:f:/r/hrallstaff/Employee%20Relations/OSSTF-OPT/SmartFind%20Resources?d=w277288f3e0fe4053af2ee4bcd442418f&csf=1&web=1&e=rPAc2a" target=_blank>
+                                            <span class="bi bi-folder" aria-hidden="true" style="margin-right: 0.5rem; font-size: 1.25rem;"></span> <div class="myNavLink">SmartFind Resources</div>
+                                        </a>
+                                    }
+                                    else if (union.StartsWith("ETFO"))
+                                    {
+                                        <a class="dropdown-item nav-link" href="https://bwdsb7.sharepoint.com/:f:/r/hrallstaff/Employee%20Relations/ETFO/SmartFind%20Resources?d=w621fdf3a18f14225b11dc16b8ee39d8b&csf=1&web=1&e=RaGbXj" target=_blank>
+                                            <span class="bi bi-folder" aria-hidden="true" style="margin-right: 0.5rem; font-size: 1.25rem;"></span> <div class="myNavLink">SmartFind Resources</div>
+                                        </a>
+                                    }
+                                    else if (union.StartsWith("OSSTF"))
+                                    {
+                                        <a class="dropdown-item nav-link" href="https://bwdsb7.sharepoint.com/:f:/r/hrallstaff/Employee%20Relations/OSSTF/SmartFind%20Resources?d=wb9a87a192d9d4c1597e8da83ac493432&csf=1&web=1&e=KPH414" target=_blank>
+                                            <span class="bi bi-folder" aria-hidden="true" style="margin-right: 0.5rem; font-size: 1.25rem;"></span> <div class="myNavLink">SmartFind Resources</div>
+                                        </a>
+                                    }
+                                    else if (union.StartsWith("ESP"))
+                                    {
+                                        <a class="dropdown-item nav-link" href="https://bwdsb7.sharepoint.com/:f:/r/hrallstaff/Employee%20Relations/OSSTF-ESP/SmartFind%20Resources?d=w96f755b5d12e4c8cbe11a9130baf15a0&csf=1&web=1&e=TdUVIQ" target=_blank>
+                                            <span class="bi bi-folder" aria-hidden="true" style="margin-right: 0.5rem; font-size: 1.25rem;"></span> <div class="myNavLink">SmartFind Resources</div>
+                                        </a>
+                                    }
+
+                                    @if(false)
+                                    {
+                                        <a class="dropdown-item nav-link" href="https://www.bwdsb.on.ca/UserFiles/Servers/Server_8166100/File/Departments/Corporate%20Services/Staff/BWDSB_Clothing_Form.pdf" target=_blank>
+                                            <span class="bi bi-cart4" aria-hidden="true" style="margin-right: 0.5rem; font-size: 1.25rem;"></span> <div class="myNavLink">BWDSB Clothing Form</div>
+                                        </a>
+                                    }
+                                </div>
+                            </div>
+                        </div>
+                    </li>
+                    @if (@user.JobTitle != null && !@user.JobTitle.Contains("Emergency"))
+                    {
+                        /*if (false)
+                        {
+                            <li class="nav-item">
+                                <NavLink class="nav-link" href="https://bwdsb7.sharepoint.com/hrallstaff/Job%20Postings/Forms/AllItems.aspx" target=_blank>
+                                    <span class="bi bi-briefcase" aria-hidden="true" style="margin-right: 0.5rem; font-size: 1.25rem;"></span> <div class="myNavLink">Job Postings</div>
+                                </NavLink>
+                            </li>
+                        }
+                        else
+                        {
+                            <li class="nav-item">
+                                <NavLink class="nav-link" style="cursor: pointer;" onclick="@togPosts">
+                                    <span class="bi bi-briefcase" aria-hidden="true" style="margin-right: 0.5rem; font-size: 1.25rem;"></span> <div class="myNavLink">Job Postings</div>
+                                </NavLink>
+                            </li>
+                        }*/
+
+                        <li class="nav-item" style="cursor:pointer;" @onclick:stopPropagation=true >
+                            <div class="header-sign">
+                                <div class="dropdown">
+                                    <a id="toggleDropdown" class="nav-link dropdown-toggle" data-toggle="dropdown" aria-hashpopup="true" aria-expanded="false">
+                                        <span class="bi bi-briefcase" aria-hidden="true" style="margin-right: 0.5rem; font-size: 1.25rem;"></span> <div class="myNavLink" style="white-space: normal;">Job Postings</div>
+                                    </a>
+                                    <div class="dropdown-menu" aria-labelledby="toggleDropdown">
+
+                                        <NavLink class="dropdown-item nav-link" href="https://bwdsb7.sharepoint.com/hrallstaff/Job%20Postings/Forms/AllItems.aspx" target=_blank>
+                                            <span class="bi bi-briefcase" aria-hidden="true" style="margin-right: 0.5rem; font-size: 1.25rem;"></span> <div class="myNavLink">Sharepoint Job Postings</div>
+                                        </NavLink>
+                                        <NavLink class="dropdown-item nav-link" style="cursor: pointer;" onclick="@togPosts">
+                                            <span class="bi bi-briefcase" aria-hidden="true" style="margin-right: 0.5rem; font-size: 1.25rem;"></span> <div class="myNavLink">Portal Job Postings</div>
+                                        </NavLink>
+                                    </div>
+                                </div>
+                            </div>
+                        </li>
+                        
+                        @if (displayPosts)
+                        {
+                            <JobPostings OnClose="@togPosts"></JobPostings>
+                        }
+
+                        <li class="nav-item">
+                            <NavLink class="nav-link" href="https://bwdsb7.sharepoint.com/hrallstaff/Collective%20Agreements/Forms/AllItems.aspx" target=_blank>
+                                <span class="bi bi-file-text" aria-hidden="true" style="margin-right: 0.5rem; font-size: 1.25rem;"></span> <div class="myNavLink">Collective Agreements</div>
+                            </NavLink>
+                        </li>
+                    }
+                </ul>
+            </div>
+        }
+    </div>
+</nav>
+
+@if (HRPEmpFormDisp)
+{
+    <HRPEmpForm OnClose="@ToggleHRPEmpForm"/>
+}
+
+
+@code {
+    [Parameter]
+    public string StateVars { get; set; }
+
+    User user;
+    private bool collapseNavMenu = true;
+
+    private bool displayPosts = false;
+
+    bool HRPEmpFormDisp = false;
+
+    private List<string> SNES = new List<string>();
+
+    string union = "";
+
+    public void togPosts()
+    {
+        displayPosts = !displayPosts;
+        if (StateVars != null && StateVars.Contains("JobPostDisplay"))
+        {
+            NavigationManager.NavigateTo("/BW_Portal", true);
+        }
+    }
+
+    private string? NavMenuCssClass => collapseNavMenu ? "collapse" : null;
+
+    protected override async Task OnInitializedAsync()
+    {
+        SNES.Add("Superintendent of Education Program");
+        SNES.Add("Superintendent of Education Student Success");
+        SNES.Add("Superintendent of Education Student Support");
+        SNES.Add("Superintendent of Education Human Resources");
+        SNES.Add("Superintendent of Education Equity - Indigenous Education");
+
+        //user = await GraphServiceClient.Me.Request().GetAsync();
+        user = await GraphServiceClient.Me.Request().Select(e => new
+        {
+            e.Department,
+            e.OfficeLocation,
+            e.JobTitle,
+            e.UserPrincipalName,
+            e.Mail,
+            e.GivenName,
+            e.DisplayName,
+            e.Surname,
+            e.MobilePhone,
+            e.Id,
+            e.EmployeeId
+        }).GetAsync();
+        if (StateVars != null && StateVars.Contains("JobPostDisplay"))
+        {
+            displayPosts = true;
+        }
+
+        union = (await SERSqlSer.GetMyUnion(user.EmployeeId)).ToList()[0];
+    }
+
+    private void ToggleNavMenu()
+    {
+        collapseNavMenu = !collapseNavMenu;
+    }
+
+    private bool isActive = false;
+
+    private void Show()
+    {
+        isActive = true;
+    }
+
+    private void Hide()
+    {
+        isActive = false;
+    }
+
+    public void ToggleHRPEmpForm()
+    {
+        HRPEmpFormDisp = !HRPEmpFormDisp;
+    }
+}

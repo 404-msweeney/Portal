@@ -1,0 +1,66 @@
+﻿@using Microsoft.AspNetCore.Builder
+@using BW_Web_Portal.Data.Models
+@inject BW_Web_Portal.Data.AccessService.SQLService sqlSer
+
+@* Summary: Lists available bulletins and opens a detail popup when a bulletin is selected. *@
+@* Referenced by: None within Pages. *@
+
+<div id="BB" style="height: 500px; background-color: #D8D8D8;">
+    <div>Bulletins</div>
+    @if(myBulls!=null)
+    {
+        foreach (var bull in myBulls)
+        {
+            <div style="cursor: pointer;" @onclick = "() => OpenBullPOP(bull.BullID,bull.Subject,bull.Body)">@bull.Subject</div>
+        }
+    }
+    @if (popOpen)
+    {
+        <BullPOP bID=@popId Caption=@popSub Message=@popBod OnClose=@CloseBullPOP></BullPOP>
+    }
+</div>
+
+<style media="screen and (max-width:999px)">
+    #BB{
+        max-width: 600px;
+        width: 100%;
+    }
+</style>
+<style media="screen and (min-width:1000px)">
+    #BB{
+        width: 600px;
+    }
+</style>
+
+@code {
+    public List<BulletinModel> myBulls;
+    [Parameter]
+    public string UsrT { get; set; } //Staff, Student Person
+    [Parameter]
+    public string UsrR { get; set; } //Job Title or Student (Null on public Page)
+    [Parameter]
+    public string UsrL { get; set; } //Location of User (Not reliable for staff use MemberOf for Staff to obtain alist of locations/groups)
+
+    private int popId;
+    private string popSub = "";
+    private string popBod = "";
+    private bool popOpen = false;
+
+    protected override async Task OnInitializedAsync(){
+        myBulls = (await sqlSer.GetBulls()).ToList();
+    }
+
+    private void OpenBullPOP(int id, string sub, string bod)
+    {
+        popId = id;
+        popSub = sub;
+        popBod = bod;
+        popOpen = true;
+    }
+
+    private void CloseBullPOP()
+    {
+        popOpen = false;
+    }
+
+}

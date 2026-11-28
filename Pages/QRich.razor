@@ -1,0 +1,84 @@
+﻿@inject IJSRuntime JSRuntime
+@* Summary: Wraps the Quill rich-text editor and exposes methods for retrieving its HTML and plain-text content. *@
+@* Referenced by: AdminBannerComp.razor and ShowProfile.razor. *@
+@if (EditorEnabled)
+{
+    <div id="toolbar">
+        <!-- <span class="ql-formats">
+            <select class="ql-font">
+                <option selected=""></option>
+                <option value="serif"></option>
+                <option value="monospace"></option>
+            </select>
+            <select class="ql-size">
+                <option value="small"></option>
+                <option selected=""></option>
+                <option value="large"></option>
+                <option value="huge"></option>
+            </select>
+        </span> -->
+        <span class="ql-formats">
+            <button class="ql-bold"></button>
+            <button class="ql-italic"></button>
+            <button class="ql-underline"></button>
+            <button class="ql-strike"></button>
+        </span>
+        <span class="ql-formats">
+            <select class="ql-color"></select>
+            <select class="ql-background"></select>
+        </span>
+        <!-- <span class="ql-formats">
+            <button class="ql-list" value="ordered"></button>
+            <button class="ql-list" value="bullet"></button>
+            <button class="ql-indent" value="-1"></button>
+            <button class="ql-indent" value="+1"></button>
+            <select class="ql-align">
+                <option selected=""></option>
+                <option value="center"></option>
+                <option value="right"></option>
+                <option value="justify"></option>
+            </select>
+        </span> -->
+        <span class="ql-formats">
+            <button class="ql-link"></button>
+        </span>
+    </div>
+}
+<div @ref="@divEditorElement" />
+
+@code {
+    [Parameter] public EventCallback<string> OnSubmit { get; set; }
+    public ElementReference divEditorElement { get; set; }
+
+    private string strSavedContent = "";
+
+    private string EditorContent;
+    private string EditorHTMLContent;
+    private bool EditorEnabled = true;
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            await JSRuntime.InvokeAsync<string>("QuillFunctions.createQuill", divEditorElement);
+        }
+    }
+
+    async Task GetText()
+    {
+        EditorHTMLContent = "";
+        EditorContent = await JSRuntime.InvokeAsync<string>("QuillFunctions.getQuillText", divEditorElement);
+    }
+    public async Task<MarkupString> GetHTML()
+    {
+        EditorContent = "";
+        EditorHTMLContent = await JSRuntime.InvokeAsync<string>("QuillFunctions.getQuillHTML", divEditorElement);
+        return (MarkupString) EditorHTMLContent;
+    }
+    public async Task<string> GetEditorContent()
+    {
+        EditorHTMLContent = "";
+        //EditorContent = await JSRuntime.InvokeAsync<string>("QuillFunctions.getQuillContent", divEditorElement);
+        EditorContent = await JSRuntime.InvokeAsync<string>("QuillFunctions.getQuillText", divEditorElement);
+        return EditorContent;
+    }
+}

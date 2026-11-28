@@ -1,0 +1,54 @@
+﻿@page "/BW_HEAT_Offerings_Teacher"
+
+@using System.Text
+@using System.IO;
+
+@inject HttpClient Http
+
+@* Summary: Reads and renders the teacher HEAT offerings HTML page, with fallback text for file errors. *@
+@* Referenced by: None within Pages. *@
+
+@if (FinInit)
+{
+    <div style="height:100%;width:100%">
+        @if (!string.IsNullOrEmpty(htmlContent))
+        {
+            @((MarkupString)htmlContent)
+        }
+        else
+        {
+            <p>Loading HTML content...</p>
+        }
+    </div>
+}
+
+@code {
+    string htmlContent = "";
+    bool FinInit = false;
+    protected override async Task OnInitializedAsync()
+    {
+        string path = "wwwroot/HEATOff/frequent_offerings_teacher.html";
+        htmlContent = GetHtmlMarkupFromFile(path);
+        FinInit = true;
+    }
+
+    public static string GetHtmlMarkupFromFile(string filePath)
+    {
+        try
+        {
+            // Read all the text from the specified file into a string
+            string htmlContent = System.IO.File.ReadAllText(filePath);
+            return htmlContent;
+        }
+        catch (FileNotFoundException)
+        {
+            // Handle the case where the file does not exist
+            return "Error: File not found.";
+        }
+        catch (IOException ex)
+        {
+            // Handle other potential I/O errors
+            return $"Error reading file: {ex.Message}";
+        }
+    }
+}

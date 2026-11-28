@@ -1,0 +1,130 @@
+﻿@* Summary: Implements a checkbox-based multi-select list with select-all behavior and a selection callback. *@
+@* Referenced by: AdminBannerComp.razor, AdminLinkComp.razor, BulletinCreator.razor, BulletinDel.razor, HRPEmpForm.razor, JobPostCreate.razor, NewsEdit.razor, NewsEditForm.razor, NewsLCreator.razor, and NewsSectionCreator.razor. *@
+<div style="height:300px; width:450px; overflow-y:scroll; border: thin solid black;">
+    <div for=@AllMsg class="checkOp">
+        <label class="checkCont" for=@AllMsg style="width:100%; font-weight: bold;">
+            <input id=@AllMsg class="myCheck" type="checkbox" checked="@checkAll" onchange=@(() => mySelect(@AllMsg)) value=@AllMsg name=@AllMsg/>
+        @AllMsg</label>
+        <br/>
+     </div>
+    @{
+        if (Displayed.Count > 0)
+        {
+            foreach (var option in Displayed)
+            {
+
+                //Display each option of the multi select component from the parameter 'Displayed' list of strings
+                <div for=@option class="checkOp">
+                    <label class="checkCont" for=@option style="width:100%;">
+                        <input id=@option class="myCheck" type="checkbox" checked="@myChecks[Displayed.IndexOf(option)]" onchange=@(() => mySelect(@option)) value=@option name=@option />
+                        @option
+                    </label>
+                    <br />
+                </div>
+            }
+        }
+     }
+</div>
+
+<style>
+    .checkOp:hover{
+        background-color:lightgray;
+    }
+    .checkOp:hover .myCheck{
+        stroke-dashoffset:0px;
+        background-color:lightgray;
+    }
+</style>
+
+@code {
+
+
+    [Parameter]
+    public List<string> Displayed { get; set; }//Displayed List
+    [Parameter]
+    public string AllMsg { get; set; }//Message to display on the select all option at the top
+    [Parameter]
+    public EventCallback<ECA> OnSelect { get; set; }//Passed function for when an option is selected
+
+    public class ECA
+    {
+        public List<string> mysel { get; set; }
+        public bool AllSel { get; set; }
+        public string AllMes { get; set; }
+        public ECA(List<string> s, bool a, string m)
+        {
+            mysel = s;
+            AllSel = a;
+            AllMes = m;
+        }
+    }
+
+    public List<string> Selected { get; set; }//List of selected options
+
+    public bool AllChecked = false;//Toggle the display of options checked or not
+    public bool checkAll = false;
+    public List<bool> myChecks;
+
+
+    protected override async Task OnInitializedAsync(){//Initialize the selected list
+        Selected = new List<string>();
+        myChecks = new List<bool>();
+        foreach(var d in Displayed)
+        {
+            myChecks.Add(false);
+        }
+    }
+
+    public void mySelect(string name)//Called when an option is selected.
+    {
+        if(name == AllMsg)//The select all option was selected
+        {
+            foreach(var jt in Displayed)//Add all of the options to selected list
+            {
+                myChecks[Displayed.IndexOf(jt)] = false;
+            }
+            AllChecked = false;
+            Selected.Clear();//Clear the selected list
+            if (!checkAll)//If the select all is not already selected
+            {
+                foreach(var jt in Displayed)//Add all of the options to selected list
+                {
+                    Selected.Add(jt);
+                    myChecks[Displayed.IndexOf(jt)] = true;
+                }
+            }
+            checkAll = !checkAll;
+            AllChecked = checkAll;//Turn all selected flag on or off
+
+        }
+        else//Selecting a single option
+        {
+            if (!Selected.Contains(name))//If the selected option is not in the list of selected add it
+            {
+                Selected.Add(name);
+                myChecks[Displayed.IndexOf(name)] = true;
+            }
+            else//If the selected option is in the list of selected remove it
+            {
+                Selected.Remove(name);
+                myChecks[Displayed.IndexOf(name)] = false;
+                checkAll = false;
+            }
+            bool allC = true;
+            foreach(bool c in myChecks)
+            {
+                if (!c)
+                {
+                    allC = false;
+                }
+            }
+            checkAll = allC;
+            AllChecked = checkAll;//Turn all selected flag on or off
+        }
+        StateHasChanged();
+        updateSelected();//Update outside the component.
+    }
+    private Task updateSelected(){
+        return OnSelect.InvokeAsync(new ECA(Selected,checkAll,AllMsg));
+    }
+}

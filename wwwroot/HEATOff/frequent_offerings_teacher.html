@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Teacher Help Requests</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f9fafb;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    h1 {
+      margin: 40px 0 20px 0;
+      font-size: 28px;
+      font-weight: bold;
+      color: #111827;
+      text-align: center;
+    }
+
+    /* --- Top Buttons --- */
+    .top-buttons {
+      display: flex;
+      gap: 16px;
+      margin-bottom: 40px;
+      justify-content: center;
+      flex-wrap: wrap;
+      padding: 0 20px;
+    }
+
+    .top-buttons .button {
+      background: #2563eb;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      padding: 12px 20px;
+      font-size: 14px;
+      font-weight: 500;
+      text-decoration: none;
+      cursor: pointer;
+      transition: background 0.2s ease;
+    }
+
+    .top-buttons .button:hover {
+      background: #1d4ed8;
+    }
+
+    /* --- Cards --- */
+    .cards {
+      display: flex;
+      gap: 20px;
+      justify-content: center;
+      flex-wrap: wrap;
+      max-width: 1200px;
+      width: 90%;
+    }
+
+    .card {
+      background: white;
+      border-radius: 12px;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.08);
+      flex: 1 1 280px;
+      max-width: 320px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .card-header {
+      padding: 20px;
+      text-align: center;
+      color: white;
+    }
+
+    .card-header.green { background: #22c55e; }
+    .card-header.blue { background: #2563eb; }
+    .card-header.orange { background: #f97316; }
+
+    .card-header svg {
+      width: 48px;
+      height: 48px;
+      margin-bottom: 8px;
+      display: inline-block;
+      fill: white;
+    }
+
+    .card-body {
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .card-body h2 {
+      margin: 0 0 12px 0;
+      font-size: 18px;
+      font-weight: bold;
+      color: #111827;
+      text-align: center;
+    }
+
+    .button {
+      display: block;
+      background: white;
+      border: 1px solid #d1d5db;
+      border-radius: 8px;
+      padding: 10px;
+      text-align: center;
+      font-size: 14px;
+      font-weight: 500;
+      color: #111827;
+      text-decoration: none;
+      transition: all 0.2s ease;
+    }
+
+    .button:hover {
+      background: #f3f4f6;
+    }
+  </style>
+</head>
+<body>
+  <h1>How can we help you today?</h1>
+
+  <!-- Top Buttons -->
+  <div class="top-buttons">
+    <a href="https://ictservicecentre.bwdsb.on.ca/HEAT/Default.aspx?NoDefaultProvider=True#1756145338293" class="button">Go to Heat Home</a>
+    <a href="https://ictservicecentre.bwdsb.on.ca/HEAT/Default.aspx?NoDefaultProvider=True#1756145294853" class="button">I don't see the right ticket type.</a>
+  </div>
+
+  <div class="cards">
+
+    <!-- Devices & Hardware -->
+    <div class="card">
+      <div class="card-header green">
+        <!-- Laptop SVG -->
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+          <path d="M4 5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v9H4V5zm16 11H4l-2 3h20l-2-3z"/>
+        </svg>
+      </div>
+      <div class="card-body">
+        <h2>Devices & Hardware</h2>
+        <a href="https://ictservicecentre.bwdsb.on.ca/HEAT/?Scope=SelfService&CommandId=NewServiceRequestByOfferingId&Tab=ServiceCatalog&Template=1B8D2F22178643F28A19F01F78DF5E42" class="button">Laptop Issue</a>
+        <a href="https://ictservicecentre.bwdsb.on.ca/HEAT/?Scope=SelfService&CommandId=NewServiceRequestByOfferingId&Tab=ServiceCatalog&Template=110605F51A4A430B9474D5F1483B7ED2" class="button">Additional Hardware Request</a>
+        <a href="https://ictservicecentre.bwdsb.on.ca/HEAT/?Scope=SelfService&CommandId=NewServiceRequestByOfferingId&Tab=ServiceCatalog&Template=BA098C46C4F3482CAF68F99963A31B2F" class="button">Asset/Equipment Return</a>
+        <a href="https://ictservicecentre.bwdsb.on.ca/HEAT/?Scope=SelfService&CommandId=NewServiceRequestByOfferingId&Tab=ServiceCatalog&Template=22251BD55155441D92D5559F8D904F18" class="button">Printer Issue</a>
+        <a href="https://ictservicecentre.bwdsb.on.ca/HEAT/?Scope=SelfService&CommandId=NewServiceRequestByOfferingId&Tab=ServiceCatalog&Template=F89CE8595792473F8137EDE800FF5B3F" class="button">SEA Recall/Repair</a>
+      </div>
+    </div>
+
+    <!-- Software & Access -->
+    <div class="card">
+      <div class="card-header blue">
+        <!-- Window with scrolling text -->
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+          <rect x="3" y="4" width="18" height="16" rx="2" ry="2"/>
+          <line x1="7" y1="8" x2="17" y2="8" stroke="white" stroke-width="2" stroke-linecap="round"/>
+          <line x1="7" y1="12" x2="17" y2="12" stroke="white" stroke-width="2" stroke-linecap="round"/>
+          <line x1="7" y1="16" x2="14" y2="16" stroke="white" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <div class="card-body">
+        <h2>Software & Access</h2>
+        <a href="https://ictservicecentre.bwdsb.on.ca/HEAT/?Scope=SelfService&CommandId=NewServiceRequestByOfferingId&Tab=ServiceCatalog&Template=110605F51A4A430B9474D5F1483B7ED2" class="button">Application/Software Issue</a>
+        <a href="https://ictservicecentre.bwdsb.on.ca/HEAT/?Scope=SelfService&CommandId=NewServiceRequestByOfferingId&Tab=ServiceCatalog&Template=74BE7AF60BEA4F5793802D7CB66F9C82" class="button">Application/Software Request</a>
+        <a href="https://ictservicecentre.bwdsb.on.ca/HEAT/?Scope=SelfService&CommandId=NewServiceRequestByOfferingId&Tab=ServiceCatalog&Template=1E0E35DDB4574B69AF30556940CAEF47" class="button">Request for Access</a>
+      </div>
+    </div>
+
+    <!-- Passwords & Network -->
+    <div class="card">
+      <div class="card-header orange">
+        <!-- Padlock -->
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+          <rect x="5" y="11" width="14" height="10" rx="2" ry="2"/>
+          <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+        </svg>
+      </div>
+      <div class="card-body">
+        <h2>Passwords & Network</h2>
+        <a href="https://ictservicecentre.bwdsb.on.ca/HEAT/?Scope=SelfService&CommandId=NewServiceRequestByOfferingId&Tab=ServiceCatalog&Template=9E9989FB80C74EB4AB513E8FEBB7AEA8" class="button">General Password Reset</a>
+        <a href="https://ictservicecentre.bwdsb.on.ca/HEAT/?Scope=SelfService&CommandId=NewServiceRequestByOfferingId&Tab=ServiceCatalog&Template=76EA83D124AD461E9EEE5A29BDCE2BE5" class="button">Network Issue</a>
+      </div>
+    </div>
+
+  </div>
+</body>
+</html>

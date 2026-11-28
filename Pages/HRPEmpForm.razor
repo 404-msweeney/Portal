@@ -1,0 +1,163 @@
+﻿@using Microsoft.AspNetCore.Builder
+@using BW_Web_Portal.Data.Models
+@using System.ComponentModel.DataAnnotations
+@using System
+@using System.Net
+@using static Pages.MultiSelect
+@using Microsoft.Identity.Web
+@using Microsoft.Graph
+@using Azure.Identity;
+@using System.Text
+@inject BW_Web_Portal.Data.AccessService.SQLService sqlSer
+@inject BW_Web_Portal.Data.AccessService.IMailService mailSer
+@inject IJSRuntime JsRuntime;
+@inject Microsoft.Graph.GraphServiceClient GraphServiceClient
+@inject MicrosoftIdentityConsentAndConditionalAccessHandler ConsentHandler
+@inject Microsoft.Extensions.Configuration.IConfiguration config
+
+@using System.Web
+@inject NavigationManager NavigationManager
+
+@* Summary: Loads an employee's HRP alternate-location choices and saves the selected location through a modal form. *@
+@* Referenced by: None within Pages. *@
+
+@if (isInitialized)
+{
+    <div class="modal fade show" style="display:block; background-color: rgba(10,10,10,.8);" aria-modal="true" role="dialog" @onclick="outsideClick">
+        <div class="modal-dialog">
+            <div class="modal-content" @onmouseover="MouseIn" @onmouseout="MouseOut">
+                <div class="modal-header" style="background-image: linear-gradient(#017ABD, #0D58A5); color:white;">
+                    <h4 class="modal-title" style="font-size: 22px;">Alternate Location: @user.DisplayName</h4>
+                    <button type="button" class="close"
+                            @onclick="@Cancel">
+                        X
+                    </button>
+                </div>
+                <div class="modal-body">
+                    <EditForm Model="@HRPuser" OnSubmit="@OnSubmit">
+                        <table class="formT">
+                            <tr>
+                                <td>
+                                    <label for="mySub">Alternate Location: </label>
+                                </td>
+                                <td style="width:80%;">
+                                    <InputSelect ValueExpression="@(()=>myLocCode)" Value="@myLocCode" ValueChanged="@((string value) => OnLocChange(value))" class="form-select form-control " style="max-width:300px;">
+                                        @if (myLocCode == "Null")
+                                        {
+                                            <option value="Null">Choose Alternate Location</option>
+                                        }
+                                        @foreach (var ac in myAltCodes)
+                                        {
+                                            <option value="@ac.LocCode">@ac.LocDesc</option>
+                                        }
+                                    </InputSelect>
+                                </td>
+                            </tr>
+                        </table>
+                        <button type="submit">Update Alternate Location</button>
+                    </EditForm>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+<style>
+    .formT td {
+        padding-bottom: 5px;
+    }
+</style>
+
+
+
+@code {
+    bool isInitialized = false;
+    bool clickOff = false;
+
+    User user;
+    HRPEmployee HRPuser;
+    List<HRPLocCode> myAltCodes;
+
+    string myURI = "";
+
+    string myLocCode = "Null";
+
+    int inProd = 2;//1 == in production, 2 == in localhost or sbx
+
+    protected override async Task OnInitializedAsync()
+    {
+        user = await GraphServiceClient.Me.Request().Select(e => new
+        {
+            e.Department,
+            e.OfficeLocation,
+            e.JobTitle,
+            e.UserPrincipalName,
+            e.Mail,
+            e.GivenName,
+            e.DisplayName,
+            e.Surname,
+            e.MobilePhone,
+            e.Id,
+            e.EmployeeId
+        }).GetAsync();
+        myURI = NavigationManager.BaseUri;
+        myAltCodes = new List<HRPLocCode>();
+
+        if(myURI.Contains("sbx") || myURI.Contains("localhost"))
+        {
+            inProd = 2;
+        }
+        else
+        {
+            inProd = 1;
+        }
+
+        HRPuser = await sqlSer.GetHRPEmp(user.EmployeeId, inProd);
+        myAltCodes = (await sqlSer.GETHRPLocCodes(inProd)).ToList();
+        if (HRPuser.EmpAltLocCode != null)
+        {
+            myLocCode = HRPuser.EmpAltLocCode;
+        }
+
+
+        isInitialized = true;
+    }
+
+    [Parameter] public EventCallback<bool> OnClose { get; set; }
+
+    bool isInside = false;
+    private Task Cancel()//Close the modal
+    {
+        clickOff = false;
+        return OnClose.InvokeAsync();
+    }
+
+    void MouseIn()//Mouse is inside the Modal content
+    {
+        isInside = true;
+    }
+    void MouseOut()//Mouse is outside the Modal content
+    {
+        isInside = false;
+    }
+    async void outsideClick()//Close the modal if click outside the content.
+    {
+        if (!isInside)
+        {
+            clickOff = true;
+            Cancel();
+        }
+    }
+
+    private async Task OnSubmit()
+    {
+        await sqlSer.updateHRPEmp(myLocCode, user.EmployeeId, inProd);
+        Cancel();
+    }
+
+    private void OnLocChange(string v)
+    {
+        myLocCode = v;
+    }
+
+}
+

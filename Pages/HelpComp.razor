@@ -1,0 +1,76 @@
+﻿@* Summary: Displays contextual help for portal banners, bulletins, and application links in a dismissible modal. *@
+@* Referenced by: AuthenticatedPortal.razor. *@
+<div class="modal fade show" style="display:block; background-color: rgba(10,10,10,.8);" aria-modal="true" role="dialog" @onclick="outsideClick">
+   <div class="modal-dialog">
+      <div class="modal-content" @onmouseover="MouseIn" @onmouseout="MouseOut">
+         <div class="modal-header" style="background-image: linear-gradient(#017ABD, #0D58A5); color:white;">
+            <h4 class="modal-title">@Component Information</h4>
+            <button type="button" class="close"
+               @onclick="@Cancel">&times;</button>
+         </div>
+         <div class="modal-body">
+
+            @if (Component == "Banner")
+            {
+                //Info message for the Banner component
+                <div>
+                    <div>The Banner component cycles through short notifications that are scheduled to appear during a time range after being created by an Administrator.</div>
+                </div>
+            }
+            else if (Component == "Bulletin")
+            {
+                //Info message for the Bulletin component
+                <div>
+                    <div>The Bulletin component displays larger notifications. Scrolling through the bulletins highlights the filter on top for what category of bulletins are displayed. Clicking on the filters at the top of the bulletin component will scroll to the category selected.</div>
+                </div>    
+            }
+            else if (Component == "DefaultLink")
+            {
+                //Info message for the DefaultLink component
+                <div>
+                    <div>The Default Links are links targeted to the User type and Job Title of the signed in user.</div>
+                </div>    
+            }
+            else if (Component == "CustomLink")
+            {
+                //Info Message for the CustomLink component
+                <div>
+                    <div>The Custom Links are links created by the user when they click the green button and input the link information.</div>
+                </div>    
+            }
+        </div>
+      </div>
+   </div>
+</div>
+@code {
+    [Parameter] public string Component { get; set; }//Indicator for what info to display
+    [Parameter] public EventCallback<string> OnClose { get; set; }//The OnClose function
+
+    protected override async Task OnInitializedAsync()
+    {
+
+    }
+
+    bool isInside = false;
+    private Task Cancel()//Close the modal
+    {
+        return OnClose.InvokeAsync("");
+    }
+
+    void MouseIn()//Mouse is inside the Modal content
+    {
+        isInside = true;
+    }
+    void MouseOut()//Mouse is outside the Modal content
+    {
+        isInside= false;
+    }
+    void outsideClick()//Close the modal if click outside the content.
+    {
+        if (!isInside)
+        {
+            Cancel();
+        }
+    }
+}
+

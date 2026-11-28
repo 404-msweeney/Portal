@@ -1,0 +1,200 @@
+﻿@using BW_Web_Portal.Data.Models
+@inject BW_Web_Portal.Data.AccessService.SQLService sqlSer
+
+@* Summary: Provides a modal for creating a custom application link with a selectable icon or uploaded image. *@
+@* Referenced by: ATableComp.razor. *@
+
+
+<div class="modal fade show" style="display:block; background-color: rgba(10,10,10,.8);" aria-modal="true" role="dialog" @onclick="outsideClick">
+   <div class="modal-dialog">
+      <div class="modal-content" @onmouseover="MouseIn" @onmouseout="MouseOut">
+         <div class="modal-header" style="background-image: linear-gradient(#017ABD, #0D58A5); color:white;">
+            <h4 class="modal-title">Custom Application Link</h4>
+            <button type="button" class="close"
+               @onclick="@Cancel">&times;</button>
+         </div>
+         <div class="modal-body">
+            <EditForm Model="CustAppLink" OnValidSubmit="HandleValidSubmit">
+                <DataAnnotationsValidator/>
+                <ValidationSummary/>
+                <label>Link Display Name</label>
+                <InputText @bind-Value="CustAppLink.DName"/>
+                <br />
+                <label>Link URL</label>
+                <InputText @bind-Value="CustAppLink.Url" />
+                <br />
+
+                <label>Icon or custom image: </label>
+                <select onchange="@updateDisp">
+                    <option value="Icon">Icon</option>
+                    <option value="Image">Image</option>
+                </select>
+                <br/>
+
+                @if (displayIcon)
+                {
+                    <table style="margin-top: 50px; margin-bottom: 50px;">
+                        <tr>
+                            <td style="height:300px; width: 150px; text-align: center; overflow-y:scroll; display: block; border: black; border-width:1px; border-style:solid;">
+                                @foreach (var option in Displayed)
+	                            {
+                                    //Display all of the icons in 'Displayed' in a single select for the user to select the custom links icon.
+                                    <div for=@option class="checkOp">
+		                                <label class="checkCont @option" for=@option style="width:100%; padding-right:1rem; font-size:2rem;">
+                                            <input id=@option class="myCheck" type="checkbox" checked="@BoolCheck[Displayed.IndexOf(option)]" onchange=@(() => mySelect(@option, @Displayed.FindIndex(x => x.Equals(option)))) name=@option/>
+                                        </label>
+                                        <br/>
+                                    </div>
+	                            }
+                            </td>
+                            <td style="text-align: center;">
+                                <h3>Selected Icon</h3>
+                                <i class="@BISel" style="font-size:2rem;"/>
+                            </td>
+                        </tr>
+
+                    </table>
+                }
+                @if(!displayIcon)
+                {
+                    <label>Image: </label><InputFile accept="image/*" OnChange="LoadFiles"/>
+                    <br/><br/>
+                    @if (imgPre != null)
+                    {
+                        string img64 = Convert.ToBase64String(imgPre);
+                        <img src="data:image/gif;base64,@img64" style="width:100px; height:100px; border-radius:5px;"/>
+                        <br/>
+                        <br/>
+                    }
+                }
+                <br/>
+                <button type="submit">Submit</button>
+            </EditForm>
+         </div>
+      </div>
+   </div>
+</div>
+
+<style>
+    .checkOp:hover{
+        background-color:lightgray;
+    }
+    .checkOp:hover .myCheck{
+        stroke-dashoffset:0px;
+        background-color:lightgray;
+    }
+</style>
+
+@code {
+    public bool displayIcon = true;
+
+    public AppLinkModel CustAppLink { get; set; }
+    private bool sub = false;
+    public List<string> Displayed { get; set; }//Displayed List
+    List<bool> BoolCheck = new List<bool>();//checkedstatus
+    public string BISel = "";//The string for the selected icons class name
+
+
+    public CustomALinkComp()
+    {
+        CustAppLink = new AppLinkModel();
+    }
+
+
+    [Parameter] public int TID { get; set; }//Parent Table ID
+    [Parameter] public int TIndex { get; set; }//Index on table
+    [Parameter] public string TName { get; set; }
+    [Parameter] public EventCallback<bool> OnClose { get; set; }//The function called when the moadl is closed.
+
+
+    protected override async Task OnInitializedAsync(){//Setup the icon options and selected flag lists.
+        Displayed = new List<string>(new string[] { "bi-alarm", "bi-apple", "bi-award", "bi-bag", "bi-balloon", "bi-bandaid", "bi-bar-chart-line", "bi-bell", "bi-book", "bi-boombox", "bi-brush", "bi-calculator", "bi-calendar3", "bi-image", "bi-chat-dots", "bi-clipboard2-data", "bi-clock", "bi-cloud-sun", "bi-code", "bi-compass", "bi-cone-striped", "bi-controller", "bi-cpu", "bi-currency-dollar", "bi-diagram-2", "bi-disc", "bi-discord", "bi-display", "bi-download", "bi-dribbble", "bi-easel", "bi-envelope", "bi-envelope-open", "bi-exclamation-circle", "bi-eye", "bi-facebook", "bi-file-earmark-code", "bi-file-text", "bi-film", "bi-flag", "bi-folder", "bi-gear", "bi-gem", "bi-geo-alt", "bi-gift", "bi-git", "bi-github", "bi-globe", "bi-hourglass-split", "bi-house-door", "bi-images", "bi-inbox", "bi-info-circle", "bi-journal-bookmark-fill", "bi-joystick", "bi-key", "bi-keyboard", "bi-laptop", "bi-link", "bi-link-45deg", "bi-magic", "bi-magnet", "bi-map", "bi-megaphone", "bi-microsoft", "bi-mortarboard", "bi-music-note", "bi-newspaper", "bi-palette", "bi-paperclip", "bi-pencil", "bi-person-circle", "bi-people", "bi-shop", "bi-snow", "bi-spellcheck", "bi-stack-overflow", "bi-stoplights", "bi-stopwatch", "bi-table", "bi-telephone", "bi-youtube"});
+        foreach(var i in Displayed)//All options are not selected.
+        {
+            BoolCheck.Add(false);
+        }
+    }
+
+    public void HandleValidSubmit()//If fields are valid create a new link in the db using the form values.
+    {
+        if(!CustAppLink.Url.StartsWith("http://") && !CustAppLink.Url.StartsWith("https://"))
+        {
+            CustAppLink.Url = "https://" + CustAppLink.Url;
+        }
+        //Save Custom App Link to db
+        CustAppLink.TableID = TID;
+        CustAppLink.ListI = TIndex;
+        CustAppLink.Pinned = BISel;
+        sqlSer.AddAppLink(CustAppLink.TableID, CustAppLink.DName, CustAppLink.Url, CustAppLink.ListI, CustAppLink.Pinned,imgPre);
+        sub = true;
+        Cancel();//close the modal
+    }
+
+    public void mySelect(string name, int index)//triggered by an icon being selected or unselected.
+    {
+
+        for(int i=0; i<BoolCheck.Count;i++)//Turn all icons to unselect
+        {
+            BoolCheck[i] = false;
+        }
+
+        if (BISel!=name)//If the previous select icon is not the current one then select it.
+        {
+            BISel=name;
+            BoolCheck[index] = true;
+        }
+        else//If the current selected icon is the previous selected icon then clear the selected info (this is an unselect)
+        {
+            BISel="";
+        }
+        StateHasChanged();//Refresh displayed components
+    }
+
+    bool isInside = false;
+    private Task Cancel()//Close the modal
+    {
+        return OnClose.InvokeAsync(sub);
+    }
+
+    void MouseIn()//Mouse is inside the Modal content
+    {
+        isInside = true;
+    }
+    void MouseOut()//Mouse is outside the Modal content
+    {
+        isInside= false;
+    }
+    void outsideClick()//Close the modal if click outside the content.
+    {
+        if (!isInside)
+        {
+            Cancel();
+        }
+    }
+
+    void updateDisp(ChangeEventArgs e)
+    {
+        imgPre = null;
+
+        if (e.Value.ToString() == "Image")
+        {
+            displayIcon = false;
+        }
+        else
+        {
+            displayIcon = true;
+        }
+    }
+
+    IReadOnlyList<IBrowserFile> selectedFiles;
+    public byte[]? imgPre = null;
+
+    private async void LoadFiles(InputFileChangeEventArgs e)
+    {
+        selectedFiles = e.GetMultipleFiles();
+
+        MemoryStream ms = new MemoryStream();
+        await selectedFiles[0].OpenReadStream(5000000).CopyToAsync(ms);//5MB
+        imgPre = ms.ToArray();
+    }
+}

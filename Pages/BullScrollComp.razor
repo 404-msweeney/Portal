@@ -1,0 +1,520 @@
+﻿@using Microsoft.AspNetCore.Builder
+@using BW_Web_Portal.Data.Models
+@inject BW_Web_Portal.Data.AccessService.SQLService sqlSer
+@inject IJSRuntime JsRuntime;
+
+@* Summary: Filters bulletins into role, location, audience, and outage sections, with authorized creation, deletion, and detail views. *@
+@* Referenced by: AuthenticatedPortal.razor. *@
+
+<div id="BB" style="background-color: #F5F8FC; border: 4px solid #117ABB; border-radius:20px;">
+    <div>
+        <nav class="navbar navbar-light px-3" style="background-color:#117ABB; border-top-left-radius: 10px; border-top-right-radius: 10px;">
+            <AnchorLink class="navbar-brand" href="#" style="color:white;">
+                <h4>Bulletins 
+                    
+                </h4>
+            </AnchorLink>
+
+          <ul class="nav nav-pills">
+            <li class="nav-item">
+                <a class="nav-link" style="font-weight:bold;">Filters: </a>
+            </li>
+            <li class="nav-item">
+              <AnchorLink class="nav-link" href="#scrollspyHeading1">@UsrR</AnchorLink>
+            </li>
+            <li class="nav-item">
+              <AnchorLink class="nav-link" href="#scrollspyHeading2">Location</AnchorLink>
+            </li>
+            <li class="nav-item">
+              <AnchorLink class="nav-link" href="#scrollspyHeading3">All @UsrT</AnchorLink>
+            </li>
+            @{
+                <AuthorizeView Roles="BulletinAdminOutage" Context="AuthBull">
+                    @{
+                        ShowOut = true;
+                    }
+                </AuthorizeView>
+                @if (myBullsOutage != null && myBullsOutage.Count > 0)
+                {
+                    ShowOut = true;
+                }
+            }
+            @if (ShowOut)
+            {
+                <li class="nav-item">
+                    <AnchorLink class="nav-link" href="#scrollspyHeading4">Outages</AnchorLink>
+                </li>
+            }
+          </ul>
+        </nav>
+    </div>
+
+    @if (showModal)
+    {
+        <BullPOP bul=@bulModal OnClose=@closeBull></BullPOP>
+    }
+
+    <div data-bs-spy="scroll" data-bs-target="#navbar-example2" data-offset="50" class="scrollspy-example" tabindex="0">
+      <div id="scrollspyHeading1">
+                <h5 style="margin-top: 5px; background-color:#117ABB;color:white;padding-top:30px;padding-left:8px;" class="BullHeader py-2">@if(UsrR!=null){if (!(@UsrR.Contains("Supply"))) {@UsrR.Replace("Elementary","").Replace("Secondary", "")} else{@UsrR}} Bulletins (Your Role)
+                    <AuthorizeView Roles="BulletinAdmin" Context="AuthBull">
+                        @if (showBullC) 
+                        {
+                            <a class="bi bi-plus-circle" style="cursor: pointer; font-weight:bold; color:white; margin-right:5px;" @onclick='() => showCreatorModal("Targeted Staff")'></a>
+                        }
+                        @if (showBullC) 
+                        {
+                            <a class="bi bi-trash" style="cursor: pointer; font-weight:bold; color:white;" @onclick='() => showDeleteModal("Targeted Staff")'></a>
+                        }
+                    </AuthorizeView>
+                </h5>
+                <div class="container">
+              <div id="myMasonry" class="grid grid1">
+
+                    @if (myBullsRole != null && myBullsRole.Count > 0)
+                    {
+                        //Display bulletins targeted to role job title if there are any
+                        foreach(var bul in myBullsRole)
+                        {
+                            <div class="grid-item gridItm1">
+                                <div class="card" style="margin:2px;">
+                                    <div class="card-header">
+                                        @{
+                                            int myCount = BullACount(bul.BullID);
+                                            if (myCount > 0)
+                                            {
+                                                <i class="bi bi-paperclip" style="position: absolute; top: 2px; right: 35px; color: black;" />
+                                                <!--<i style="position: absolute; top: 2px; right: 30px; color: dimgrey; font-style: normal; font-size: 0.65rem; cursor: default; border-radius: 50%; border: 1px solid dimgrey; width: 0.8rem; height: 0.8rem; text-align: center; line-height: 100%;">@myCount</i>-->
+                                            }
+                                        }
+                                        <i class="bi bi-arrows-fullscreen" style="position: absolute; top: 2px; right: 2px; color: black;" @onclick='(() => BullFull(bul))' />
+                                    </div>
+                                    <div class="card-body" style="position: relative; padding-top: 0px;">
+                                        
+                                        <h5 class="card-title">@bul.Subject</h5>
+                                        
+                                        @if(@bul.Body.Length >= 150)
+                                        {
+                                            <p class="card-text">@bul.Body.Substring(0, 150)...</p>
+                                        }
+                                        else
+                                        {
+                                            <p class="card-text">@bul.Body</p>
+                                        }
+                                        
+                                    </div>
+                                </div>
+                            </div>
+                        }
+                    }
+                    else
+                    {
+                        <div>No Bulletins targeted to @UsrR</div>
+                        <!--<div style="color:red;">Coming Soon</div>-->
+                    }
+
+                  <div class="grid-sizer"></div>
+                  
+                  <style media="screen and (max-width:600px)">
+                        .grid-sizer,
+                        .grid-item {
+                          width: 100%;
+                        }
+                        .scrollspy-example{
+                            height:565px;
+                            overflow-y: scroll;
+                        }
+                  </style>
+                  <style media="screen and (min-width:601px)">
+                        .grid-sizer,
+                        .grid-item {
+                          width: 33%;
+                        }
+                        .scrollspy-example{
+                            height:565px;
+                        }
+                        .scrollspy-example:not(:hover) {
+                            overflow-y: hidden;
+                            padding-right:20px;
+                        }
+
+                        .scrollspy-example:hover {
+                            overflow-y: scroll;
+                            padding-right: 0px;
+                        }
+                  </style>
+              </div>
+          </div>
+      </div>
+      
+      <div id="scrollspyHeading2" style="padding-top:60px;">
+          <h5 style="background-color:#117ABB;color:white" class="BullHeader py-2 ps-2">Location Bulletins
+                <AuthorizeView Roles="BulletinAdminLoc" Context="AuthBull">
+                    @if (showBullC) 
+                    {
+                        <a class="bi bi-plus-circle" style="cursor: pointer; font-weight:bold; color:white; margin-right:5px;" @onclick='() => showCreatorModal("Targeted Location")'></a>
+                    }
+                    @if (showBullC) 
+                    {
+                        <a class="bi bi-trash" style="cursor: pointer; font-weight:bold; color:white;" @onclick='() => showDeleteModal("Targeted Location")'></a>
+                    }
+                </AuthorizeView>
+          </h5>
+          <div class="container">
+              <div class="grid grid2">
+
+                    @if (myBullsLoc != null && myBullsLoc.Count > 0)
+                    {
+                        //Display bulletins targeted to location if there are any
+                        foreach(var bul in myBullsLoc)
+                        {
+                            <div class="grid-item gridItm2">
+                                <div class="card" style="margin:2px;">
+                                    <div class="card-header">
+                                        @{
+                                            int myCount = BullACount(bul.BullID);
+                                            if (myCount > 0)
+                                            {
+                                                <i class="bi bi-paperclip" style="position: absolute; top: 2px; right: 35px; color: black;" />
+                                                <!--<i style="position: absolute; top: 2px; right: 30px; color: dimgrey; font-style: normal; font-size: 0.65rem; cursor: default; border-radius: 50%; border: 1px solid dimgrey; width: 0.8rem; height: 0.8rem; text-align: center; line-height: 100%;">@myCount</i>-->
+                                            }
+                                        }
+                                        <i class="bi bi-arrows-fullscreen" style="position: absolute; top: 2px; right: 2px; color: black;" @onclick='(() => BullFull(bul))' />
+                                    </div>
+                                    <div class="card-body">
+                                        <h5 class="card-title">@bul.Subject</h5>
+                                        @if(@bul.Body.Length >= 150)
+                                        {
+                                            <p class="card-text">@bul.Body.Substring(0, 150)...</p>
+                                        }
+                                        else
+                                        {
+                                            <p class="card-text">@bul.Body</p>
+                                        }
+                                    </div>
+                                </div>
+                            </div>
+                        }
+                    }
+                    else
+                    {
+                        <div>No Bulletins targeted to User Location</div>
+                        <!--<div style="color:red;">Coming Soon</div>-->
+                    }
+
+                  <div class="grid-sizer"></div>
+                  
+              </div>
+          </div>
+      </div>
+
+      <div id="scrollspyHeading3" style="padding-top:60px;">
+          <h5 style="background-color:#117ABB;color:white" class="BullHeader py-2 ps-2">All @UsrT Bulletins
+                <AuthorizeView Roles="BulletinAdminAll" Context="AuthBull">
+                    @if (showBullC) 
+                    {
+                        <a class="bi bi-plus-circle" style="cursor: pointer; font-weight:bold; color:white; margin-right:5px;" @onclick='() => showCreatorModal("All Staff")'></a>
+                    }
+                    @if (showBullC) 
+                    {
+                        <a class="bi bi-trash" style="cursor: pointer; font-weight:bold; color:white;" @onclick='() => showDeleteModal("All Staff")'></a>
+                    }
+                </AuthorizeView>
+          </h5>
+          <div class="container">
+              <div class="grid grid3">
+
+                    @if (myBullsType != null && myBullsType.Count > 0)
+                    {
+                        //Display bulletins targeted to user type if there are any.
+                        foreach(var bul in myBullsType)
+                        {
+                            <div class="grid-item gridItm3">
+                                <div class="card" style="margin:2px;">
+                                    <div class="card-header">
+                                        @{
+                                            int myCount = BullACount(bul.BullID);
+                                            if (myCount > 0)
+                                            {
+                                                <i class="bi bi-paperclip" style="position: absolute; top: 2px; right: 35px; color: black;" />
+                                                <!--<i style="position: absolute; top: 2px; right: 30px; color: dimgrey; font-style: normal; font-size: 0.65rem; cursor: default; border-radius: 50%; border: 1px solid dimgrey; width: 0.8rem; height: 0.8rem; text-align: center; line-height: 100%;">@myCount</i>-->
+                                            }
+                                        }
+                                        <i class="bi bi-arrows-fullscreen" style="position: absolute; top: 2px; right: 2px; color: black;" @onclick='(() => BullFull(bul))' />
+                                    </div>
+                                    <div class="card-body">
+                                        <h5 class="card-title">@bul.Subject</h5>
+                                        @if(@bul.Body.Length >= 150)
+                                        {
+                                            <p class="card-text">@bul.Body.Substring(0, 150)...</p>
+                                        }
+                                        else
+                                        {
+                                            <p class="card-text">@bul.Body</p>
+                                        }
+                                    </div>
+                                </div>
+                            </div>
+                        }
+                    }
+                    else
+                    {
+                        <div>No Bulletins targeted to @UsrT</div>
+                        <!--<div style="color:red;">Coming Soon</div>-->
+                    }
+
+                  <div class="grid-sizer"></div>
+                  
+              </div>
+          </div>
+      </div>
+
+      @if(ShowOut)
+      {
+            <div id="scrollspyHeading4" style="padding-top:60px;">
+                <h5 style="background-color:#117ABB;color:white" class="BullHeader py-2 ps-2 OutageHeader">
+                    Outage Bulletins
+                    <AuthorizeView Roles="BulletinAdminOutage" Context="AuthBull">
+                        @if (showBullC)
+                        {
+                            <a class="bi bi-plus-circle" style="cursor: pointer; font-weight:bold; color:white; margin-right:5px;" @onclick='() => showCreatorModal("Outage")'></a>
+                        }
+                        @if (showBullC)
+                        {
+                            <a class="bi bi-trash" style="cursor: pointer; font-weight:bold; color:white;" @onclick='() => showDeleteModal("Outage")'></a>
+                        }
+                    </AuthorizeView>
+                </h5>
+                <div class="container">
+                    <div class="grid grid3">
+
+                        @if (myBullsOutage != null && myBullsOutage.Count > 0)
+                        {
+                            <style>
+                                .OutageHeader {
+                                    background-image: linear-gradient(#e62d36, #b7151d);
+                                    color: white
+                                }
+                            </style>
+                            //Display bulletins for Outages if there are any.
+                            foreach (var bul in myBullsOutage)
+                            {
+                                <div class="grid-item gridItm3">
+                                    <div class="card" style="margin:2px;">
+                                        <div class="card-body">
+                                            @{
+                                                int myCount = BullACount(bul.BullID);
+                                                if (myCount > 0)
+                                                {
+                                                    <i class="bi bi-paperclip" style="position: absolute; top: 2px; right: 35px; color: black;" />
+                                                    <!--<i style="position: absolute; top: 2px; right: 30px; color: dimgrey; font-style: normal; font-size: 0.65rem; cursor: default; border-radius: 50%; border: 1px solid dimgrey; width: 0.8rem; height: 0.8rem; text-align: center; line-height: 100%;">@myCount</i>-->
+                                                }
+                                            }
+                                            <i class="bi bi-arrows-fullscreen" style="position: absolute; top: 2px; right: 2px; color: black;" @onclick='(() => BullFull(bul))' />
+                                            <h5 class="card-title">@bul.Subject</h5>
+                                            @if (@bul.Body.Length >= 150)
+                                            {
+                                                <p class="card-text">@bul.Body.Substring(0, 150)...</p>
+                                            }
+                                            else
+                                            {
+                                                <p class="card-text">@bul.Body</p>
+                                            }
+                                        </div>
+                                    </div>
+                                </div>
+                            }
+                        }
+                        else
+                        {
+                            <div>No Bulletins for Outages</div>
+                        }
+
+                        <div class="grid-sizer"></div>
+
+                    </div>
+                </div>
+            </div>
+      }
+    </div>
+
+</div>
+
+@if (showCreator)
+{
+    <BulletinCreator BCType="@Typebc" UsrID="@userId" PLocations="@UsrL" PJTitle="@UsrR" OnClose="(() => showCreatorModal(Typebc))"></BulletinCreator>
+}
+
+@if (showDelete)
+{
+    <BulletinDel BCType="@Typebc" UsrID="@userId" OnClose="(() => showDeleteModal(Typebc))"></BulletinDel>
+}
+
+<style>
+    .nav-pills .nav-link {
+        color: white;
+    }
+
+    .nav-pills .nav-link.active {
+        color: #117ABB;
+        background-color: white;
+    }
+
+    ::-webkit-scrollbar {
+        background: transparent;
+        width: 20px;
+    }
+
+    ::-webkit-scrollbar-track {
+        background: transparent;
+    }
+
+    ::-webkit-scrollbar-button {
+        display: none;
+    }
+
+    ::-webkit-scrollbar-thumb {
+        background: #117ABB;
+        border-radius: 5px;
+    }
+</style>
+
+<style media="screen and (max-width:999px)">
+    #BB{
+        max-width: 800px;
+        width: 100%;
+    }
+</style>
+<style media="screen and (min-width:1000px)">
+    #BB{
+        width: 800px;
+    }
+</style>
+
+
+@functions {
+    protected async override Task OnAfterRenderAsync(bool firstRender)//initialize scrollspy component and masonry layout for bulletins
+    {
+        await JsRuntime.InvokeAsync<object>("checkScrollSpy");
+        //if(firstRender){
+            await JsRuntime.InvokeAsync<object>("initializeMasonry");
+            //firstRender = false;
+        //}
+    }
+}
+
+@code {
+    bool ShowOut = false;
+
+    string Typebc;
+
+    //Full list of bulletins and lists of specific targeted bulletins
+    public List<BulletinModel> myBulls = new List<BulletinModel>();
+    public List<BulletinModel> myBullsOutage = new List<BulletinModel>();
+    public List<BulletinModel> myBullsType = new List<BulletinModel>();
+    public List<BulletinModel> myBullsRole = new List<BulletinModel>();
+    public List<BulletinModel> myBullsLoc = new List<BulletinModel>();
+    public List<string> myLocs = new List<string>();
+
+    public List<BAttachment> BAs = new List<BAttachment>();
+
+    public BulletinModel bulModal { get; set; }
+    public bool showModal = false;
+
+    [Parameter]
+    public bool showBullC { get; set; }
+
+    [Parameter]
+    public bool showBullD { get; set; }
+
+    public bool showCreator = false;
+    public bool showDelete = false;
+
+    [Parameter]
+    public string userId { get; set; }
+
+    [Parameter]
+    public string UsrT { get; set; } //Staff, Student Person
+    [Parameter]
+    public string UsrR { get; set; } //Job Title or Student (Null on public Page)
+    [Parameter]
+    public List<string> UsrL { get; set; } //Location of User (Not reliable for staff use MemberOf for Staff to obtain alist of locations/groups) (Comma delimited)
+
+    protected override async Task OnInitializedAsync(){
+        Typebc = "Staff";
+        myBulls = (await sqlSer.GetBulls()).ToList();//Obtain bulletins and filter them into sub category lists.
+        BAs = (await sqlSer.GetBullADate()).ToList();
+        foreach(var bull in myBulls)
+        {
+            bull.Body = bull.Body.Replace("<br />", "\r\n").Replace("<br />", "\n");
+            if (UsrT == "Public" && bull.UserType == "Public")
+            {
+                myBullsType.Add(bull);
+            }
+            else if ((bull.UserType == UsrT || bull.UserType == null) && (bull.UserRole == UsrR || bull.UserRole == null) && (bull.UserLocation == null || bull.UserLocation == "Outage" || UsrL.Contains(bull.UserLocation)))//Null Treated as All
+            {
+                if (bull.UserRole == UsrR || (bull.UserRole != null && (bull.UserRole.Replace(" - ", " of ") == UsrR || bull.UserRole.Replace(" - ", " ") == UsrR)))
+                {
+                    myBullsRole.Add(bull);
+                }
+                else if (UsrL.Contains(bull.UserLocation))
+                {
+                    myBullsLoc.Add(bull);
+                }
+                else if (bull.UserLocation == "Outage")
+                {
+                    myBullsOutage.Add(bull);
+                }
+                else
+                {
+                    myBullsType.Add(bull);
+                }
+            }
+        }
+    }
+
+    public int BullACount(int BulID)
+    {
+        int count = 0;
+        foreach(var a in BAs)
+        {
+            if(a.BullID == BulID)
+            {
+                count++;
+            }
+        }
+        return count;
+    }
+
+    public void BullFull(BulletinModel b)
+    {
+        bulModal = b;
+        showModal = true;
+    }
+
+    public void closeBull()
+    {
+        showModal = false;
+    }
+
+    public void showCreatorModal(string myType)
+    {
+        Typebc = myType;
+        showCreator = !showCreator;
+        if (!showCreator)
+        {
+            StateHasChanged();
+        }
+    }
+
+    public void showDeleteModal(string myType)
+    {
+        Typebc = myType;
+        showDelete = !showDelete;
+        if (!showDelete)
+        {
+            StateHasChanged();
+        }
+    }
+
+}

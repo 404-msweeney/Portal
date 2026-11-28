@@ -1,0 +1,16 @@
+﻿@page "/"
+@namespace BW_Web_Portal.Pages
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+@{
+    Layout = "_Layout";
+}
+@* Summary: Configures the Blazor Server host page, shared layout, and icon stylesheets. *@
+@* Referenced by: None within Pages; selected by the ASP.NET Core host configuration. *@
+
+<head>
+    <link rel="stylesheet" href="~/lib/bootstrap-icons/bootstrap-icons.css"/>
+    
+    <link rel="stylesheet" rel='nofollow' href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+</head>
+
+<component type="typeof(App)" render-mode="ServerPrerendered" />
